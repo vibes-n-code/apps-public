@@ -42,7 +42,7 @@ class Store {
     if (r.status === 404) throw new StoreError("access");
     if (r.status === 409 || r.status === 422) throw new StoreError("conflict");
     if (r.status === 429 || (r.status === 403 && (r.headers.get("x-ratelimit-remaining") === "0" || r.headers.get("retry-after")))) throw new StoreError("busy");
-    throw new StoreError(r.status === 403 ? "write" : "server");
+    throw new StoreError(r.status === 403 ? (opts.method ? "write" : "access") : "server");
   }
   static decode(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0))); }
   static encode(s) { let b = ""; for (const c of new TextEncoder().encode(s)) b += String.fromCharCode(c); return btoa(b); }
@@ -102,6 +102,8 @@ class Store {
   async pullFiles(key) {
     const got = await Promise.all(this.read.map(async f => [f, Store.decode((await this.call(key, f)).content)]));
     if (key !== this.key) return;
+    // A broken file never replaces a good one
+    for (const [f, text] of got) if (f.endsWith(".json")) try { JSON.parse(text); } catch { throw new StoreError("file"); }
     const files = Object.fromEntries(got);
     if (JSON.stringify(files) !== JSON.stringify(this.files)) { this.files = files; this.keep("files", files); this.onupdate(); }
   }

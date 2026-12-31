@@ -19,7 +19,9 @@ else (async () => {
     if (drawn !== a + b) { load(JSON.parse(a), JSON.parse(b)); drawn = a + b; }
     show();
   };
-  store.onupdate = () => { if (store.ready && !document.body.classList.contains("locked")) go(); };
+  // If the trip can't be drawn, say so and keep checking for a fixed version
+  const safe = () => { try { go(); } catch (e) { console.error(e); drawn = shows = ""; app.end = null; app.innerHTML = `<div class="wait"><p>The trip file couldn't be shown. Ask Claude to check it.</p><button>Try again</button></div>`; $("button", app).onclick = () => location.reload(); } };
+  store.onupdate = () => { if (store.ready && !document.body.classList.contains("locked")) safe(); };
   store.onstatus = m => { TODO.said = m; const el = $(".saved"); if (el) el.textContent = m; };
   navigator.serviceWorker?.register("sw.js", { updateViaCache: "none" }).catch(() => {});
   // A phone that used the earlier version has a key but not the places yet
@@ -34,6 +36,10 @@ else (async () => {
   }
   if (!app.end) app.innerHTML = "";
   store.watch(() => { if (store.ready && app.end) show(); });
-  const keys = lockScreen(store, box, () => { go(); setTimeout(stock, 4000); });
+  addEventListener("online", () => setTimeout(() => { app.retry?.(); if (store.ready) stock(); }, 800));
+  // A key that stopped working opens the key page once. After that the line under To do says so.
+  let told = false;
+  const keys = lockScreen(store, box, () => { safe(); setTimeout(stock, 4000); }), ask = store.onlocked;
+  store.onlocked = m => { if (!told) { told = true; ask(m); } };
   app.act = what => what === "keys" ? keys() : store.sync();
 })();

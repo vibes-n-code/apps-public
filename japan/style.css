@@ -36,16 +36,16 @@ h1,h2,h3,h4,p,figure,ul{margin:0}ul{padding:0;list-style:none}
 .pin.spot.on{z-index:4}.pin.spot.on img{border-color:#ffd84a;scale:1.25;transform-origin:50% 100%}
 .pin.home{z-index:2;pointer-events:none}.pin.home:before{content:"";position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50% 50% 50% 0;rotate:-45deg;translate:0 -11px;background:#d4502a;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,15,28,.4)}
 .pin.home span{position:absolute;top:4px;left:-60px;width:120px;color:#a8341a}
-.cards{position:absolute;inset:auto 0 calc(24px + var(--nav));display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 14vw;scrollbar-width:none}.cards[hidden]{display:none}
+.cards{position:absolute;inset:auto 0 calc(var(--nav) - 6px);display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:20px 14vw 38px;scrollbar-width:none}.cards[hidden]{display:none}
 .card{position:relative;flex:0 0 min(72vw,330px);height:172px;border-radius:18px;overflow:hidden;background:#0a2a3e;scroll-snap-align:center;box-shadow:0 8px 26px rgba(0,15,28,.45)}
 /* Shades run 2px past the photo. Ending at its edge leaves a bright hairline in Safari. */
 .card .t{position:absolute;inset:auto -2px -2px;padding:44px 18px 15px;color:#fff;background:linear-gradient(transparent,rgba(3,17,27,.88))}.card b{display:block;font-size:25px;font-weight:900;line-height:1.1}.card small{font-size:13.5px}
 .look-map .credit{position:absolute;left:0;right:0;bottom:calc(5px + var(--nav));text-align:center;color:#e4e4e4;opacity:.8;text-shadow:0 0 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.75);font-size:10px;pointer-events:none}
-.sheet{position:absolute;z-index:5;inset:calc(66px + env(safe-area-inset-top)) 0 var(--nav);overflow-y:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;scrollbar-width:none;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+.sheet{position:absolute;z-index:5;inset:calc(66px + env(safe-area-inset-top)) 0 var(--nav);overflow-y:auto;overscroll-behavior:none;border-radius:22px 22px 0 0;scrollbar-width:none;background:linear-gradient(#fff,#fff) no-repeat bottom/100% var(--fill,0);animation:rise .45s cubic-bezier(.2,.8,.2,1)}
 .sheet[hidden]{display:none}@keyframes rise{from{transform:translateY(50%)}}
 /* The clear part passes touches to the map in code. Turning touches off here stops iPhones from scrolling the tray. */
 .gap{height:calc(100% - 112px);touch-action:none}
-.tray{position:relative;min-height:var(--mid);background:#fff;border-radius:22px 22px 0 0;padding:0 18px 24px;box-shadow:0 0 26px rgba(0,15,28,.35),0 400px 0 #fff}
+.tray{position:relative;min-height:var(--mid);background:#fff;border-radius:22px 22px 0 0;padding:0 18px 24px;box-shadow:0 400px 0 #fff,0 0 26px rgba(0,15,28,.35)}
 .grab{position:sticky;top:0;z-index:2;display:block;width:calc(100% + 36px);margin:0 -18px;height:26px;border-radius:22px 22px 0 0;background:linear-gradient(#fff 70%,rgba(255,255,255,0))}.grab:before{content:"";position:absolute;left:50%;top:9px;width:44px;height:5px;border-radius:3px;background:#b9c5cb;translate:-50%}
 .sheet h2{font-size:32px;font-weight:900;line-height:1.05}.sheet .when{font-weight:700;color:var(--muted);margin-top:3px}
 .sheet figure{height:190px;margin:12px -18px 12px;overflow:hidden}.lead{display:grid;grid-template-columns:1fr 128px;gap:14px;align-items:center;margin-bottom:12px}.lead img{height:88px;border-radius:14px}
@@ -81,11 +81,11 @@ h1,h2,h3,h4,p,figure,ul{margin:0}ul{padding:0;list-style:none}
 .end{padding:0 18px 24px}
 
 /* Then and now, inside a place */
-.wipe{position:relative;height:300px;margin:0 -18px;overflow:hidden;background:#222}
+.wipe{position:relative;cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;height:300px;margin:0 -18px;overflow:hidden;background:#222}
 .wipe img{position:absolute;inset:0}.wipe .then{object-position:var(--at) 50%;clip-path:inset(0 calc(100% - var(--x)) 0 0)}
 .wipe .bar{position:absolute;top:0;bottom:0;left:var(--x);width:3px;margin-left:-1.5px;background:#fff;pointer-events:none}
 .wipe .bar:after{content:"";position:absolute;top:50%;left:50%;width:48px;height:48px;translate:-50% -50%;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 52'%3E%3Cpath d='M21 17l-9 9 9 9M31 17l9 9-9 9' fill='none' stroke='%23101010' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");box-shadow:0 3px 16px rgba(0,0,0,.45)}
-.wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}.wipe:focus-within{outline:3px solid #ffd84a}
+.wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}.wipe:focus-within{outline:3px solid #ffd84a}
 .yr{position:absolute;top:12px;padding:2px 10px;font-weight:700;background:#101010;color:#fff;pointer-events:none}.yr.old{left:0}.yr.new{right:0;background:var(--c)}
 .cap{margin-top:8px;font-size:14px;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -109,7 +109,7 @@ img.none,img[data-pic=""]{opacity:0}
 .rows{padding:0 18px}.eat{padding:14px 0;border-bottom:1px solid #d9e3e7}.eat:last-child{border:0}.eat .top{display:flex;gap:12px;justify-content:space-between;align-items:start}.eat h4{font-size:19px;font-weight:900;line-height:1.2}.eat .top p{font-size:14px;font-weight:700;color:var(--muted)}
 .eat>p{margin-top:6px;font-size:15px}.eat .soft{color:var(--muted)}.tag.booked{background:#1d6b4a;color:#fff}.tag.open{background:none;padding:1px 0;color:var(--muted)}.eat.open h4{font-weight:700}
 .tasks{max-width:900px;margin:auto;padding:0 18px 20px}.tasks h3{font-size:22px;font-weight:900}.tasks li{min-height:68px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #d9e3e7}
-.tasks label{flex:1;display:flex;gap:12px;align-items:start;padding:13px 0;cursor:pointer}.tasks label b{display:block;font-size:14px;color:#a8341a}.tasks .late:after{content:", overdue"}
+.tasks label span{overflow-wrap:anywhere}.tasks label{flex:1;display:flex;gap:12px;align-items:start;padding:13px 0;cursor:pointer}.tasks label b{display:block;font-size:14px;color:#a8341a}.tasks .late:after{content:", overdue"}
 .tasks input{appearance:none;flex:none;width:26px;height:26px;margin:0;border:2px solid #60717b;border-radius:8px;background:#fff;cursor:pointer}.tasks input:checked{border-color:#1d6b4a;background:#1d6b4a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18.5 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .tasks .done span{color:var(--muted);text-decoration:line-through}.thumb{flex:none;width:52px;height:52px;border-radius:12px;overflow:hidden}.done .thumb{opacity:.5}.gone{flex:none;min-height:44px;font-size:14px;font-weight:700;color:var(--link)}
 .meter{height:8px;margin-top:12px;border-radius:4px;background:#dbe6ea;overflow:hidden}.meter i{display:block;height:100%;background:#1d6b4a}
@@ -126,3 +126,7 @@ img.none,img[data-pic=""]{opacity:0}
 .tips{max-width:900px;margin:0 auto 10px}.tips h3{font-size:22px;font-weight:900;margin-bottom:6px}.tips .more p{padding:0 0 12px}
 .keys{display:flex;justify-content:center;gap:10px;padding:4px 18px 20px}.keys button{min-height:44px;padding:0 14px;font-size:14px;font-weight:700;color:var(--link)}
 .wait{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:#0a2a3e;color:#fff}.wait button{min-height:44px;padding:0 20px;border-radius:10px;background:#fff;color:#10212c;font-weight:700}
+.look-map .back{display:inline-flex;align-items:center;gap:8px;padding-left:14px}.look-map .back[hidden]{display:none}.look-map .back:before{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 0 2.5px 2.5px;rotate:45deg}
+.wipe img{pointer-events:none}.sheet h2:focus{outline:0}
+/* A phone on its side: smaller cards leave room for the map */
+@media(max-height:500px){.card{height:96px}.card .no{left:auto;right:12px}.look-map .credit{display:none}.cards{padding-bottom:18px}}
