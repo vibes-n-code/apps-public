@@ -1,7 +1,6 @@
 "use strict";
-// Three versions of the trip app's main screen, to compare. This page holds no trip details: it reads
+// A new main screen for the trip app, to try. This page holds no trip details: it reads
 // trip.json, places.json, maps/ and photos/ from the private repository, with the same key as the app.
-const LOOKS = {};
 const DATA = { trip: null, places: null, stops: [] };
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -38,7 +37,7 @@ function when() {
 const mapsUrl = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 const TAG = { todo: "to book", maybe: "maybe" };
 const tag = s => TAG[s] ? ` <span class="tag ${s}">${TAG[s]}</span>` : "";
-const plan = d => `<section class="day${d.date === today() ? " is-today" : ""}"><h4>${d.date === today() ? "Today, " : ""}${esc(dow(d.date))}<span>${esc(d.title)}</span></h4>
+const plan = (d, between = "") => `<section class="day${d.date === today() ? " is-today" : ""}"><h4>${d.date === today() ? "Today, " : ""}${esc(dow(d.date))}<span>${esc(d.title)}</span></h4>${between}
   <ul>${d.items.map(i => `<li>${i.time ? `<b>${esc(i.time)}</b> ` : ""}${esc(i.t)}${tag(i.status)}</li>`).join("")}</ul></section>`;
 const hotel = s => `<div class="hotel"><div><b>${esc(s.hotel.name)}</b>${tag(s.hotel.status)}<p>${esc([s.hotel.room, s.hotel.meals].filter(Boolean).join(". ") || s.hotel.details)}</p></div><a href="${esc(mapsUrl(s.hotel.map))}" target="_blank" rel="noopener noreferrer">Directions</a></div>`;
 const facts = s => s.history.map(([h, p]) => `<div class="fact"><h4>${esc(h)}</h4><p>${esc(p)}</p></div>`).join("");
