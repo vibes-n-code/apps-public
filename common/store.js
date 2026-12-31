@@ -153,7 +153,7 @@ Store.WHY = {
 // The unlock screen. Shows itself in `box` and calls `done` once a key works.
 function lockScreen(store, box, done) {
   const repo = store.repo.split("/")[1];
-  const link = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({ name: repo + " key", description: "Lets my apps read and save their data", expires_in: "366", contents: "write" });
+  const link = "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams({ name: repo + " key", description: "Lets my apps read and save their data", expires_in: "none", contents: "write" });
   box.className = "lock";
   box.innerHTML = `<h2></h2>
     <p>This app's data is kept in a private GitHub repository. Paste your key once and this device will remember it.</p>
