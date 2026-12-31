@@ -13,6 +13,7 @@ function dayList(S) {
   const shots = (s, i, d) => { const p = s.spots.map((p, j) => ({ ...p, j })).filter(p => p.photo && p.day === d.date); return p.length ? `<div class="shots n${Math.min(p.length, 4)}">${p.map(p => `<button data-stop="${i}" data-j="${p.j}" aria-label="${esc(p.n)}, show on the map">${pic(p.photo)}<b>${esc(p.n)}</b></button>`).join("")}</div>` : ""; };
   return S.map((s, i) => `<section class="leg" data-i="${i}" style="--c:${esc(s.color)}">
     <button class="hero" data-stop="${i}">${pic(s.id + "-now", s.name)}<span class="t"><em class="no">${i + 1}</em><b>${esc(s.name)}</b><small>${esc(range(s.hotel.checkIn, s.hotel.checkOut))} · ${esc(s.hotel.name)}${tag(s.hotel.status)}</small><i>Map and history</i></span></button>
+    <div class="date">${hotel(s)}</div>
     ${s.days.map(d => `<div class="date" data-date="${esc(d.date)}">${plan(d, shots(s, i, d))}</div>`).join("")}</section>`).join("");
 }
 // The bar at the bottom. A new section is one more line here and its own part of the page.
@@ -92,6 +93,8 @@ function startTrip(app) {
     const i = [...cards.children].reduce((b, c, j, a) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(a[b].offsetLeft + a[b].offsetWidth / 2 - mid) ? j : b, 0);
     if (i !== cur) choose(i); }, 90); });
   app.onclick = e => {
+    if (e.target.closest(".copy")) return copy(e.target.closest(".copy"));
+    if (e.target.closest(".stay a, .stay summary")) return;
     const t = e.target, c = t.closest(".card"), p = t.closest(".pin"), v = t.closest("[data-view]"), h = t.closest("[data-stop]");
     if (v) { from = false; back.textContent = "Whole trip"; return view(v.dataset.view); }
     if (h) { view("map", true); enter(+h.dataset.stop, h.dataset.j ? +h.dataset.j : -1); from = true; back.textContent = "Back to plan"; return; }

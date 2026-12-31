@@ -164,7 +164,7 @@ function renderStays() {
   const html = TRIP.stays.map(s => {
     const n = daysBetween(s.checkIn, s.checkOut);
     const tag = s.status === "booked" ? '<span class="tag booked">booked</span>' : s.status === "todo" ? '<span class="tag todo">to book</span>' : `<span class="tag maybe">${esc(s.status)}</span>`;
-    const kv = [["Room", s.room], ["Meals", s.meals], ["Cost", s.cost], ["Cancel", s.cancel]].filter(x => x[1]);
+    const kv = [["Room", s.room], ["Meals", s.meals], ["Cost", s.cost], ["Cancel", s.cancel], ...(s.info || []).map(r => [r.k, r.v])].filter(x => x[1]);
     const ov = overlaps(s).map(o => `<p style="color: var(--red)">Overlaps with ${esc(o.other.short || o.other.name)} for ${o.nights} night${o.nights === 1 ? "" : "s"} from ${esc(fmt(o.from))}.</p>`).join("");
     return `<article class="card stay" id="stay-${esc(s.id)}">
       <div class="top"><div><h3>${esc(s.name)}</h3><div class="place">${esc(s.place)}</div></div>${tag}</div>

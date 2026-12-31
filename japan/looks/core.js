@@ -39,7 +39,18 @@ const TAG = { todo: "to book", maybe: "maybe" };
 const tag = s => TAG[s] ? ` <span class="tag ${s}">${TAG[s]}</span>` : "";
 const plan = (d, between = "") => `<section class="day${d.date === today() ? " is-today" : ""}"><h4>${d.date === today() ? "Today, " : ""}${esc(dow(d.date))}<span>${esc(d.title)}</span></h4>${between}
   <ul>${d.items.map(i => `<li>${i.time ? `<b>${esc(i.time)}</b> ` : ""}${esc(i.t)}${tag(i.status)}</li>`).join("")}</ul></section>`;
-const hotel = s => `<div class="hotel"><div><b>${esc(s.hotel.name)}</b>${tag(s.hotel.status)}<p>${esc([s.hotel.room, s.hotel.meals].filter(Boolean).join(". ") || s.hotel.details)}</p></div><a href="${esc(mapsUrl(s.hotel.map))}" target="_blank" rel="noopener noreferrer">Directions</a></div>`;
+// What you need at the front desk. The first three rows and anything still missing always show; the rest folds away.
+const infoRow = r => `<div class="${r.need ? "need" : ""}"><dt>${esc(r.k)}</dt><dd>${r.tel ? `<a href="tel:${esc(r.tel)}">${esc(r.v)}</a>` : r.mail ? `<a href="mailto:${esc(r.mail)}">${esc(r.v)}</a>` : `<span>${esc(r.v)}</span>`}${r.copy ? `<button class="copy" data-copy="${esc(r.v)}" aria-label="Copy ${esc(r.k)}">Copy</button>` : ""}</dd></div>`;
+function info(s) {
+  const all = s.info || [], top = all.filter((r, i) => i < 3 || r.need), rest = all.filter(r => !top.includes(r));
+  return all.length ? `<dl class="info">${top.map(infoRow).join("")}</dl>${rest.length ? `<details class="more"><summary>Phone, address and more</summary><dl class="info">${rest.map(infoRow).join("")}</dl></details>` : ""}` : "";
+}
+const hotel = s => `<div class="stay"><div class="hotel"><div><b>${esc(s.hotel.name)}</b>${tag(s.hotel.status)}<p>${esc([s.hotel.room, /^none/i.test(s.hotel.meals || "") ? "" : s.hotel.meals].filter(Boolean).join(". ") || s.hotel.details)}</p></div><a href="${esc(mapsUrl(s.hotel.map))}" target="_blank" rel="noopener noreferrer">Directions</a></div>${info(s.hotel)}</div>`;
+async function copy(b) {
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; }
+  catch { getSelection().selectAllChildren(b.previousElementSibling); b.textContent = "Selected"; }
+  setTimeout(() => { b.textContent = "Copy"; }, 1600);
+}
 const facts = s => s.history.map(([h, p]) => `<div class="fact"><h4>${esc(h)}</h4><p>${esc(p)}</p></div>`).join("");
 
 // Hides a place name where it would sit on top of another. The first ones win.
