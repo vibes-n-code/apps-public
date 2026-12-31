@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a2a3e">
+<title>Trip app looks</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="looks.css">
+<link rel="stylesheet" href="../../common/lock.css">
+</head>
+<body>
+<section id="lock" hidden></section>
+<nav id="pick" aria-label="Versions of the main screen">
+  <button data-look="map">Living map</button><button data-look="then">Then and now</button><button data-look="stamps">Stamp book</button>
+</nav>
+<main id="app"></main>
+<script src="../../common/store.js"></script>
+<script src="core.js"></script>
+<script src="map.js"></script>
+<script src="then.js"></script>
+<script src="stamps.js"></script>
+<script src="start.js"></script>
+</body>
+</html>

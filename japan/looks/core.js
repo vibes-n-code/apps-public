@@ -1,0 +1,173 @@
+"use strict";
+// Three versions of the trip app's main screen, to compare. This page holds no trip details: it reads
+// trip.json, places.json, maps/ and photos/ from the private repository, with the same key as the app.
+const LOOKS = {};
+const DATA = { trip: null, places: null, stops: [] };
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const date = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const md = s => MON[date(s).getMonth()] + " " + date(s).getDate();
+const dow = s => DOW[date(s).getDay()] + " " + md(s);
+const range = (a, b) => date(a).getMonth() === date(b).getMonth() ? md(a) + "–" + date(b).getDate() : md(a) + " – " + md(b);
+const nights = s => Math.round((date(s.checkOut) - date(s.checkIn)) / 864e5);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+function today() {
+  const q = new URLSearchParams(location.search).get("date");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(q || "")) return q;
+  const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+// Joins each place with its hotel and its days. A day belongs to the place where the night is spent.
+function load(trip, places) {
+  DATA.trip = trip; DATA.places = places;
+  DATA.stops = places.stops.map(p => ({ ...p, hotel: trip.stays.find(s => s.id === p.stay) })).filter(p => p.hotel);
+  for (const s of DATA.stops) s.days = [];
+  for (const d of trip.days) {
+    const at = DATA.stops.filter(s => s.hotel.checkIn <= d.date);
+    (at[at.length - 1] || DATA.stops[0]).days.push(d);
+  }
+}
+function when() {
+  const t = today(), { start, end } = DATA.trip, n = Math.round((date(start) - date(t)) / 864e5);
+  if (t < start) return { n, label: n === 1 ? "day to go" : "days to go", stop: 0, before: true };
+  const i = DATA.stops.findIndex(s => s.days.some(d => d.date === t));
+  if (t <= end) return { n: 1 - n, label: "day " + (1 - n), stop: Math.max(0, i), day: t };
+  return { n: 0, label: "Home again", stop: 0, after: true };
+}
+const mapsUrl = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+const TAG = { todo: "to book", maybe: "maybe" };
+const tag = s => TAG[s] ? ` <span class="tag ${s}">${TAG[s]}</span>` : "";
+const plan = d => `<section class="day${d.date === today() ? " is-today" : ""}"><h4>${d.date === today() ? "Today, " : ""}${esc(dow(d.date))}<span>${esc(d.title)}</span></h4>
+  <ul>${d.items.map(i => `<li>${i.time ? `<b>${esc(i.time)}</b> ` : ""}${esc(i.t)}${tag(i.status)}</li>`).join("")}</ul></section>`;
+const hotel = s => `<div class="hotel"><div><b>${esc(s.hotel.name)}</b>${tag(s.hotel.status)}<p>${esc([s.hotel.room, s.hotel.meals].filter(Boolean).join(". ") || s.hotel.details)}</p></div><a href="${esc(mapsUrl(s.hotel.map))}" target="_blank" rel="noopener noreferrer">Directions</a></div>`;
+const facts = s => s.history.map(([h, p]) => `<div class="fact"><h4>${esc(h)}</h4><p>${esc(p)}</p></div>`).join("");
+
+// Hides a place name where it would sit on top of another. The first ones win.
+// Dots count as obstacles too: a label under a dot can't be read.
+function unclutter(els, dots = []) {
+  const kept = [], hit = (a, b) => a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.bottom && b.top < a.bottom;
+  const boxes = els.map(e => e.getBoundingClientRect()), pts = dots.map(d => { const [x, y] = [d.getBoundingClientRect().left, d.getBoundingClientRect().top]; return { d, b: { left: x - 5, right: x + 5, top: y - 5, bottom: y + 5 } }; });
+  els.forEach((e, i) => { const ok = !kept.some(k => hit(k, boxes[i])) && !pts.some(p => !p.d.contains(e) && hit(p.b, boxes[i])); if (ok) kept.push(boxes[i]); e.style.opacity = ok ? "" : 0; });
+}
+
+// ---- Pictures ----
+// Private files are fetched once with the key, then kept on the phone so they show without signal.
+const FILES = window.INLINE || {}, got = {};
+function file(path) {
+  if (FILES[path]) return Promise.resolve(FILES[path]);
+  return got[path] ||= (async () => {
+    const url = `https://api.github.com/repos/${store.repo}/contents/${store.dir}/${path}`;
+    const box = await caches.open("japan-looks-files").catch(() => null);
+    let r = await box?.match(url);
+    if (!r) {
+      r = await fetch(url, { headers: { Accept: "application/vnd.github.raw+json", Authorization: "Bearer " + store.key } });
+      if (!r.ok) throw new Error(r.status);
+      await box?.put(url, r.clone());
+    }
+    return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: "image/webp" }));
+  })().catch(e => { delete got[path]; throw e; });
+}
+const pic = (key, alt = "", cls = "") => `<img class="${cls}" data-pic="${esc(key || "")}" alt="${esc(alt)}">`;
+// Who made each picture, folded away at the end of a page
+const credits = () => `<details class="credits"><summary>Picture and map credits</summary><p>Maps © OpenStreetMap contributors, Overture Maps.</p><ul>${(DATA.places.credits || []).map(c => `<li>${esc(c.what)}: ${c.src ? `<a href="${esc(c.src)}" target="_blank" rel="noopener noreferrer">${esc(c.by)}</a>` : esc(c.by)}, ${esc(c.lic)}</li>`).join("")}</ul></details>`;
+function fill(root) {
+  for (const im of $$("img[data-pic]", root)) {
+    const k = im.dataset.pic; im.removeAttribute("data-pic");
+    if (k) file("photos/" + k + ".webp").then(u => { im.src = u; im.classList.add("in"); }).catch(() => im.classList.add("none"));
+  }
+}
+
+// ---- Map ----
+// A small canvas map: one relief map of Japan with detailed local maps laid on top. World units are
+// Mercator, 0 to 1 across the globe.
+const mx = lon => (lon + 180) / 360, my = lat => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
+class TripMap {
+  constructor(cv, { pad = {}, still = false, onmove = () => {}, line = "#fff", done = "#ffd84a" } = {}) {
+    Object.assign(this, { cv, pad, still, onmove, line, done, cx: mx(137.6), cy: my(35.8), k: 40000, layers: [], prog: 1, leg: -1 });
+    this.g = cv.getContext("2d");
+    this.route = DATA.places.route.map(l => l.map(([a, b]) => [mx(a), my(b)]));
+    this.ro = new ResizeObserver(() => { this.size(); this.view && this.jump(this.view); this.draw(); }); this.ro.observe(cv);
+    this.size();
+    if (!still) this.touch();
+  }
+  size() { const r = this.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 3); this.w = r.width; this.h = r.height; this.d = d; this.cv.width = r.width * d; this.cv.height = r.height * d; }
+  add(name) {
+    if (this.layers.some(l => l.name === name)) return;
+    const b = DATA.places.maps[name], l = { name, x: mx(b[0]), y: my(b[3]), w: mx(b[2]) - mx(b[0]), h: my(b[1]) - my(b[3]), im: new Image(), t0: 0 };
+    this.layers.push(l); this.layers.sort((a, b) => b.w - a.w);
+    file("maps/" + name + ".webp").then(u => { l.im.onload = () => { l.t0 = performance.now(); l.ok = true; this.loop(); }; l.im.src = u; }).catch(() => {});
+  }
+  // A view is {at: [lon, lat], z: degrees of longitude across} or {box: [w, s, e, n]}
+  frame(v) {
+    const p = { t: 0, r: 0, b: 0, l: 0, ...(v.pad || this.pad) }, W = this.w - p.l - p.r, H = this.h - p.t - p.b;
+    let x, y, k;
+    if (v.box) { const [a, b, c, d] = v.box; x = (mx(a) + mx(c)) / 2; y = (my(b) + my(d)) / 2; k = Math.min(W / (mx(c) - mx(a)), H / (my(b) - my(d)), W / (.011 / 360)); }
+    else { x = mx(v.at[0]); y = my(v.at[1]); k = Math.min(W, H * 1.15) / (v.z / 360); }
+    return { x: x + (p.r - p.l) / 2 / k, y: y + (p.b - p.t) / 2 / k, k };
+  }
+  jump(v) { this.view = v; const f = this.frame(v); this.cx = f.x; this.cy = f.y; this.k = f.k; this.draw(); }
+  fly(v, ms) {
+    this.view = v; const a = { x: this.cx, y: this.cy, k: this.k }, b = this.frame(v);
+    if (calm.matches) return this.jump(v);
+    // Pull back far enough to see both ends, travel, then drop in
+    const far = Math.hypot(b.x - a.x, b.y - a.y), la = Math.log(a.k), lb = Math.log(b.k), top = Math.min(la, lb, Math.log(this.w / Math.max(far * 1.6, 1e-9)));
+    const dip = Math.max(0, Math.min(la, lb) - top), T = ms || 900 + dip * 420 + Math.abs(la - lb) * 160, t0 = performance.now(), id = this.id = {};
+    const step = now => {
+      if (this.id !== id) return;
+      const t = Math.min(1, (now - t0) / T), e = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+      const L = la + (lb - la) * e - dip * Math.sin(Math.PI * e), k = Math.exp(L);
+      const m = dip ? e : Math.abs(la - lb) < .01 ? e : (1 / a.k - 1 / k) / (1 / a.k - 1 / b.k);
+      this.cx = a.x + (b.x - a.x) * m; this.cy = a.y + (b.y - a.y) * m; this.k = k; this.draw();
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  loop() { this.draw(); if (this.layers.some(l => l.ok && performance.now() - l.t0 < 400)) requestAnimationFrame(() => this.loop()); }
+  at(x, y) { return [(x - this.cx) * this.k + this.w / 2, (y - this.cy) * this.k + this.h / 2]; }
+  xy(p) { return this.at(mx(p[0]), my(p[1])); }
+  // Draws the route up to one leg, with that leg partly drawn
+  trace(leg) {
+    const from = this.leg; this.leg = leg; this.prog = 1; const id = this.tr = {};
+    if (leg < 0 || leg === from || calm.matches) return this.draw();
+    this.prog = 0; const t0 = performance.now();
+    const step = n => { if (this.tr !== id) return; this.prog = Math.min(1, (n - t0) / 1400); this.draw(); if (this.prog < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+  }
+  draw() {
+    const { g, d, w, h, k } = this; if (!w) return;
+    g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.fillStyle = "#0a2a3e"; g.fillRect(0, 0, w, h);
+    for (const l of this.layers) {
+      if (!l.ok) continue;
+      const [x, y] = this.at(l.x, l.y), W = l.w * k, H = l.h * k; if (x > w || y > h || x + W < 0 || y + H < 0) continue;
+      const base = l.name === "japan", a = base ? 1 : Math.max(0, Math.min(1, (W - w * .35) / (w * .55)));
+      g.globalAlpha = a * (calm.matches ? 1 : Math.min(1, (performance.now() - l.t0) / 350)); g.imageSmoothingQuality = "high"; if (a) g.drawImage(l.im, x, y, W, H);
+    }
+    g.globalAlpha = 1; g.lineJoin = g.lineCap = "round";
+    const near = k > 700000 ? .55 : 1;
+    this.route.forEach((r, i) => {
+      const on = i <= this.leg, n = i === this.leg ? Math.max(2, Math.ceil(r.length * this.prog)) : r.length;
+      const line = m => { g.beginPath(); for (let j = 0; j < m; j++) { const [x, y] = this.at(r[j][0], r[j][1]); j ? g.lineTo(x, y) : g.moveTo(x, y); } };
+      g.globalAlpha = near;
+      line(r.length); g.strokeStyle = "rgba(4,20,32,.55)"; g.lineWidth = 6; g.setLineDash([]); g.stroke();
+      g.strokeStyle = this.line; g.lineWidth = 2.5; g.setLineDash([1, 6]); g.stroke(); g.setLineDash([]);
+      if (on) { line(n); g.strokeStyle = this.done; g.lineWidth = 3.5; g.stroke(); }
+    });
+    g.globalAlpha = 1; this.onmove(this);
+  }
+  touch() {
+    const P = new Map(); let gap = 0, c = this.cv; this.moved = false;
+    const spread = () => { const [a, b] = [...P.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    const zoom = (f, x, y) => { const k = Math.max(15000, Math.min(14e6, this.k * f)); f = k / this.k; x -= this.w / 2; y -= this.h / 2; this.cx += x / this.k * (1 - 1 / f); this.cy += y / this.k * (1 - 1 / f); this.k = k; };
+    c.addEventListener("pointerdown", e => { c.setPointerCapture(e.pointerId); this.id = null; this.moved = false; P.set(e.pointerId, [e.offsetX, e.offsetY]); if (P.size === 2) gap = spread(); });
+    c.addEventListener("pointermove", e => {
+      const o = P.get(e.pointerId); if (!o) return; const n = [e.offsetX, e.offsetY], s = P.size;
+      if (Math.hypot(n[0] - o[0], n[1] - o[1]) > 1) this.moved = true;
+      this.cx -= (n[0] - o[0]) / s / this.k; this.cy -= (n[1] - o[1]) / s / this.k; P.set(e.pointerId, n);
+      if (s === 2) { const q = spread(), [a, b] = [...P.values()]; zoom(q / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gap = q; }
+      this.draw();
+    });
+    const up = e => { P.delete(e.pointerId); if (P.size === 2) gap = spread(); }; c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+    c.addEventListener("wheel", e => { e.preventDefault(); this.id = null; zoom(Math.exp(-e.deltaY * .002), e.offsetX, e.offsetY); this.draw(); }, { passive: false });
+  }
+  end() { this.id = this.tr = null; this.ro.disconnect(); }
+}
