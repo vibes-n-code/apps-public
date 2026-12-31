@@ -160,7 +160,7 @@ class TripMap {
     const from = this.leg; this.leg = leg; this.prog = 1; const id = this.tr = {};
     if (leg < 0 || leg === from || calm.matches) return this.draw();
     this.prog = 0; const t0 = performance.now();
-    const step = n => { if (this.tr !== id) return; this.prog = Math.min(1, (n - t0) / 1400); this.draw(); if (this.prog < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+    const step = n => { if (this.tr !== id) return; this.prog = Math.min(1, (n - t0) / 900); this.draw(); if (this.prog < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
   }
   draw() {
     const { g, d, w, h, k } = this; if (!w) return;

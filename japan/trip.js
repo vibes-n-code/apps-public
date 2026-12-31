@@ -118,11 +118,14 @@ function startTrip(app) {
   app.onsubmit = e => { e.preventDefault(); const i = $(".add input", todo), v = i.value.trim(); if (!v) return; i.value = ""; TODO.save("c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { text: v, done: false }); app.todo(); };
   function leave() { inside = false; spot = -1; app.classList.remove("inside"); back.hidden = true; cards.hidden = false; sheet.hidden = true; drawPins(); choose(cur, true); toCard(cur, false); setTimeout(() => app.onleave?.()); }
   const toCard = (i, smooth) => { const c = cards.children[i]; cards.scrollTo({ left: c.offsetLeft - (cards.clientWidth - c.offsetWidth) / 2, behavior: smooth && !calm.matches ? "smooth" : "instant" }); };
+  // The pin lights up as a card passes the middle. The map itself moves only once the cards stop.
   let wait;
-  cards.addEventListener("scroll", () => { clearTimeout(wait); wait = setTimeout(() => {
+  cards.addEventListener("scroll", () => {
     if (cards.hidden) return; const mid = cards.scrollLeft + cards.clientWidth / 2;
     const i = [...cards.children].reduce((b, c, j, a) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(a[b].offsetLeft + a[b].offsetWidth / 2 - mid) ? j : b, 0);
-    if (i !== cur) { choose(i); const [x, y] = map.xy(S[i].at); if (x < 20 || y < 60 || x > map.w - 20 || y > map.h - 270) map.fly({ ...WHOLE, pad: pad() }); } }, 90); });
+    if (i === cur) return; choose(i);
+    clearTimeout(wait); wait = setTimeout(() => { if (inside || cards.hidden) return; const [x, y] = map.xy(S[cur].at); if (x < 20 || y < 60 || x > map.w - 20 || y > map.h - 270) map.fly({ ...WHOLE, pad: pad() }); }, 350);
+  }, { passive: true });
   app.onclick = e => {
     const act = e.target.dataset.do; if (act) return app.act(act);
     if (e.target.closest(".copy")) return copy(e.target.closest(".copy"));

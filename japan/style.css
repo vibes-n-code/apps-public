@@ -30,7 +30,7 @@ h1,h2,h3,h4,p,figure,ul{margin:0}ul{padding:0;list-style:none}
 .pin{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none}
 .pin.stop:before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(4,20,32,.55)}
 .pin.stop i{position:absolute;left:0;top:-1px;height:2px;background:#fff;transform-origin:0 50%}
-.pin.stop .ph{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,15,28,.5);transition:scale .25s,border-color .25s}
+.pin.stop .ph{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,15,28,.5);transition:scale .18s,border-color .12s}
 .pin.stop.on{z-index:3}.pin.stop.on .ph{scale:1.38;border-color:#ffd84a}
 .pin.spot{display:grid;justify-items:center;width:84px;margin:-62px 0 0 -42px}
 .pin.spot img{width:46px;height:46px;border-radius:12px;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,15,28,.45)}
@@ -57,7 +57,7 @@ h1,h2,h3,h4,p,figure,ul{margin:0}ul{padding:0;list-style:none}
 
 /* The order of the stops, the same number everywhere */
 .no{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#10212c;color:#fff;border:2px solid #fff;font-size:15px;font-weight:900;font-style:normal;line-height:1}
-.pin .no{position:absolute;z-index:1;left:-36px;top:-36px;transition:margin .25s,background .25s}.pin.on .no{margin:-7px 0 0 -7px;background:#ffd84a;color:#10212c}
+.pin .no{position:absolute;z-index:1;left:-36px;top:-36px;transition:margin .18s,background .12s}.pin.on .no{margin:-7px 0 0 -7px;background:#ffd84a;color:#10212c}
 .card .no{position:absolute;z-index:1;left:12px;top:12px;width:34px;height:34px;font-size:18px}.hero .no{width:44px;height:44px;margin-bottom:8px;font-size:23px}
 
 /* Sections, along the bottom. Room for up to five */
