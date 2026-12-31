@@ -27,7 +27,7 @@ h1,h2,h3,h4,p,figure,ul{margin:0}ul{padding:0;list-style:none}
 /* Same shape as the countdown ticket, and still a full-size target to tap */
 .look-map .back:after{content:"";position:absolute;inset:-8px -10px}
 .pins{isolation:isolate;position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.pin{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none}
+.pin{position:absolute;left:0;top:0;will-change:transform;pointer-events:auto;touch-action:none}
 .pin.stop:before{content:"";position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(4,20,32,.55)}
 .pin.stop i{position:absolute;left:0;top:-1px;height:2px;background:#fff;transform-origin:0 50%}
 .pin.stop .ph{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,15,28,.5);transition:scale .18s,border-color .12s}
