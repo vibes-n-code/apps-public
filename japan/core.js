@@ -40,16 +40,19 @@ const tag = s => TAG[s] ? ` <span class="tag ${s}">${TAG[s]}</span>` : "";
 const plan = (d, between = "") => `<section class="day${d.date === today() ? " is-today" : ""}"><h4>${d.date === today() ? "Today, " : ""}${esc(dow(d.date))}<span>${esc(d.title)}</span></h4>${between}
   <ul>${d.items.map(i => `<li>${i.time ? `<b>${esc(i.time)}</b> ` : ""}${esc(i.t)}${tag(i.status)}</li>`).join("")}${d.sleep ? `<li><b>Night</b> ${esc(d.sleep)}</li>` : ""}</ul></section>`;
 // What you need at the front desk. The first three rows and anything still missing always show; the rest folds away.
-const infoRow = r => `<div class="${r.need ? "need" : ""}"><dt>${esc(r.k)}</dt><dd>${r.tel ? `<a href="tel:${esc(r.tel)}">${esc(r.v)}</a>` : r.mail ? `<a href="mailto:${esc(r.mail)}">${esc(r.v)}</a>` : `<span>${esc(r.v)}</span>`}${r.copy ? `<button class="copy" data-copy="${esc(r.v)}" aria-label="Copy ${esc(r.k)}">Copy</button>` : ""}</dd></div>`;
+const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const COPY = icon('<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M5.5 15.5h-.3a1.7 1.7 0 0 1-1.7-1.7V5.2a1.7 1.7 0 0 1 1.7-1.7h8.6a1.7 1.7 0 0 1 1.7 1.7v.3"/>'), TICK = icon('<path d="M5 12.8l4.6 4.7L19.5 7"/>');
+const infoRow = r => `<div class="${r.need ? "need" : ""}"><dt>${esc(r.k)}</dt><dd>${r.tel ? `<a href="tel:${esc(r.tel)}">${esc(r.v)}</a>` : r.mail ? `<a href="mailto:${esc(r.mail)}">${esc(r.v)}</a>` : `<span>${esc(r.v)}</span>`}${r.copy ? `<button class="copy" data-copy="${esc(r.v)}" aria-label="Copy ${esc(r.k)}">${COPY}</button>` : ""}</dd></div>`;
 function info(s) {
   const all = s.info || [], top = all.filter((r, i) => i < 3 || r.need), rest = all.filter(r => !top.includes(r));
   return all.length ? `<dl class="info">${top.map(infoRow).join("")}</dl>${rest.length ? `<details class="more"><summary>Phone, address and more</summary><dl class="info">${rest.map(infoRow).join("")}</dl></details>` : ""}` : "";
 }
 const hotel = s => `<div class="stay"><div class="hotel"><div><b>${esc(s.hotel.name)}</b>${tag(s.hotel.status)}<p>${esc([s.hotel.room, /^none/i.test(s.hotel.meals || "") ? "" : s.hotel.meals].filter(Boolean).join(". ") || s.hotel.details)}</p></div><a href="${esc(mapsUrl(s.hotel.map))}" target="_blank" rel="noopener noreferrer">Directions</a></div>${info({ info: [...(s.hotel.info || []), ...[["Cost", s.hotel.cost], ["Cancel", s.hotel.cancel], ["Good to know", s.hotel.room || s.hotel.meals ? s.hotel.details : ""]].filter(r => r[1]).map(([k, v]) => ({ k, v }))] })}</div>`;
 async function copy(b) {
-  try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; }
+  try { await navigator.clipboard.writeText(b.dataset.copy); b.innerHTML = TICK; b.classList.add("ok"); }
   catch { getSelection().selectAllChildren(b.previousElementSibling); b.textContent = "Selected"; }
-  setTimeout(() => { b.textContent = "Copy"; }, 1600);
+  const said = b.dataset.said ||= b.getAttribute("aria-label"); b.setAttribute("aria-label", b.classList.contains("ok") ? "Copied" : "Selected");
+  clearTimeout(b.later); b.later = setTimeout(() => { b.innerHTML = COPY; b.classList.remove("ok"); b.setAttribute("aria-label", said); }, 1600);
 }
 const facts = s => s.history.map(([h, p]) => `<div class="fact"><h4>${esc(h)}</h4><p>${esc(p)}</p></div>`).join("");
 
