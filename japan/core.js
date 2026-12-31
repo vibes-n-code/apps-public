@@ -1,6 +1,6 @@
 "use strict";
-// A new main screen for the trip app, to try. This page holds no trip details: it reads
-// trip.json, places.json, maps/ and photos/ from the private repository, with the same key as the app.
+// The trip app. This page holds no trip details: it reads trip.json, places.json, maps/ and photos/
+// from a private repository. See ../common/store.js.
 const DATA = { trip: null, places: null, stops: [] };
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -45,7 +45,7 @@ function info(s) {
   const all = s.info || [], top = all.filter((r, i) => i < 3 || r.need), rest = all.filter(r => !top.includes(r));
   return all.length ? `<dl class="info">${top.map(infoRow).join("")}</dl>${rest.length ? `<details class="more"><summary>Phone, address and more</summary><dl class="info">${rest.map(infoRow).join("")}</dl></details>` : ""}` : "";
 }
-const hotel = s => `<div class="stay"><div class="hotel"><div><b>${esc(s.hotel.name)}</b>${tag(s.hotel.status)}<p>${esc([s.hotel.room, /^none/i.test(s.hotel.meals || "") ? "" : s.hotel.meals].filter(Boolean).join(". ") || s.hotel.details)}</p></div><a href="${esc(mapsUrl(s.hotel.map))}" target="_blank" rel="noopener noreferrer">Directions</a></div>${info(s.hotel)}</div>`;
+const hotel = s => `<div class="stay"><div class="hotel"><div><b>${esc(s.hotel.name)}</b>${tag(s.hotel.status)}<p>${esc([s.hotel.room, /^none/i.test(s.hotel.meals || "") ? "" : s.hotel.meals].filter(Boolean).join(". ") || s.hotel.details)}</p></div><a href="${esc(mapsUrl(s.hotel.map))}" target="_blank" rel="noopener noreferrer">Directions</a></div>${info({ info: [...(s.hotel.info || []), ...[["Cost", s.hotel.cost], ["Cancel", s.hotel.cancel], ["Good to know", s.hotel.room || s.hotel.meals ? s.hotel.details : ""]].filter(r => r[1]).map(([k, v]) => ({ k, v }))] })}</div>`;
 async function copy(b) {
   try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied"; }
   catch { getSelection().selectAllChildren(b.previousElementSibling); b.textContent = "Selected"; }
@@ -66,17 +66,25 @@ function unclutter(els, dots = []) {
 const FILES = window.INLINE || {}, got = {};
 function file(path) {
   if (FILES[path]) return Promise.resolve(FILES[path]);
-  return got[path] ||= (async () => {
-    const url = `https://api.github.com/repos/${store.repo}/contents/${store.dir}/${path}`;
-    const box = await caches.open("japan-looks-files").catch(() => null);
-    let r = await box?.match(url);
-    if (!r) {
-      r = await fetch(url, { headers: { Accept: "application/vnd.github.raw+json", Authorization: "Bearer " + store.key } });
-      if (!r.ok) throw new Error(r.status);
-      await box?.put(url, r.clone());
-    }
-    return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: "image/webp" }));
-  })().catch(e => { delete got[path]; throw e; });
+  return got[path] ||= grab(path).then(async r => URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: "image/webp" }))).catch(e => { delete got[path]; throw e; });
+}
+// A changed picture needs a new name, since the copy on the phone is never fetched again.
+const BOX = "japan2-files";
+async function grab(path) {
+  const url = `https://api.github.com/repos/${store.repo}/contents/${store.dir}/${path}`, box = await caches.open(BOX).catch(() => null);
+  let r = await box?.match(url);
+  if (!r) {
+    r = await fetch(url, { headers: { Accept: "application/vnd.github.raw+json", Authorization: "Bearer " + store.key } });
+    if (!r.ok) throw new Error(r.status);
+    await box?.put(url, r.clone()).catch(() => {});
+  }
+  return r;
+}
+// Saves every map and picture ahead of time, one by one, so the whole trip works without signal.
+async function stock() {
+  const P = DATA.places, names = new Set(Object.keys(P.maps).map(m => "maps/" + m));
+  for (const s of P.stops) { names.add("photos/" + s.id + "-now"); if (s.then) { names.add("photos/" + s.id + "-then"); if (s.then.match) names.add("photos/" + s.then.match); } for (const p of s.spots) if (p.photo) names.add("photos/" + p.photo); }
+  for (const n of names) try { await grab(n + ".webp"); } catch { return; }
 }
 const pic = (key, alt = "", cls = "") => `<img class="${cls}" data-pic="${esc(key || "")}" alt="${esc(alt)}">`;
 // Who made each picture, folded away at the end of a page

@@ -20,7 +20,7 @@ function eatPage(S) {
 }
 
 // To do: the same list and check-offs as the rest of the app. The example page keeps them only while it is open.
-const TODO = { shown: {}, get entries() { return window.INLINE ? this.shown : store.entries; },
+const TODO = { shown: {}, said: "", get entries() { return window.INLINE ? this.shown : store.entries; },
   save(id, change) { const e = { [id]: { ...this.entries[id], ...change, t: Date.now() } }; window.INLINE ? Object.assign(this.shown, e) : store.save(e); } };
 function todoPage(S) {
   const E = TODO.entries, done = x => !!E[x.id]?.done;
@@ -32,5 +32,8 @@ function todoPage(S) {
     return `<li class="${done(x) ? "done" : ""}"><label><input type="checkbox" data-todo="${esc(x.id)}"${done(x) ? " checked" : ""}><span>${x.due ? `<b class="${!done(x) && x.due < today() ? "late" : ""}">${esc(dow(x.due))}</b>` : ""}${esc(x.t)}</span></label>${x.own ? `<button class="gone" data-gone="${esc(x.id)}" aria-label="Remove ${esc(x.t)}">Remove</button>` : i >= 0 ? `<button class="thumb" data-stop="${i}" aria-label="Show ${esc(S[i].name)}">${pic(S[i].id + "-now")}</button>` : ""}</li>`; };
   return `<div class="head"><h2>To do</h2><p>${n} of ${all.length} done</p><div class="meter"><i style="width:${all.length ? n / all.length * 100 : 0}%"></i></div></div>
     ${[...groups].filter(([, l]) => l.length).map(([k, l]) => `<section class="tasks"><h3>${esc(k)}</h3><ul>${l.map(row).join("")}</ul></section>`).join("")}
-    <form class="add"><input name="t" placeholder="Add something" aria-label="Add something" autocomplete="off" enterkeyhint="done"><button>Add</button></form><p class="saved" role="status">${window.INLINE ? "Check-offs in this preview clear when you close it." : ""}</p>`;
+    <form class="add"><input name="t" placeholder="Add something" aria-label="Add something" autocomplete="off" enterkeyhint="done"><button>Add</button></form><p class="saved" role="status">${window.INLINE ? "Check-offs in this preview clear when you close it." : esc(TODO.said)}</p>${window.INLINE ? "" : `<p class="keys"><button data-do="sync">Refresh</button><button data-do="keys">Key settings</button></p>`}`;
 }
+
+// Short advice for the trip, at the end of Plan
+const tips = () => (DATA.trip.tips || []).length ? `<section class="tips"><h3>Good to know</h3>${DATA.trip.tips.map(x => `<details class="more"><summary>${esc(x.h)}</summary><p>${esc(x.p)}</p></details>`).join("")}</section>` : "";

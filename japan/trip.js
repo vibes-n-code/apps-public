@@ -29,7 +29,7 @@ function startTrip(app) {
     <header><div><h1>${esc(DATA.trip.title)}</h1><p class="dates">${esc(range(DATA.trip.start, DATA.trip.homeBy || DATA.trip.end))}</p><p class="count">${W.before ? `<b>${esc(W.n)}</b> ` : ""}<span>${esc(W.label)}</span></p></div><button class="back" hidden>Whole trip</button></header>
     <div class="cards">${S.map((s, i) => `<button class="card" data-i="${i}">${pic(s.id + "-now", s.name)}<em class="no">${i + 1}</em><span class="t"><b>${esc(s.name)}</b><small>${esc(range(s.hotel.checkIn, s.hotel.checkOut))} · ${esc(s.hotel.name)}${tag(s.hotel.status)}</small></span></button>`).join("")}</div>
     <section class="sheet" hidden></section>
-    <div class="list" data-page="list" inert>${dayList(S)}<div class="end">${credits()}</div></div>
+    <div class="list" data-page="list" inert>${dayList(S)}<div class="end">${tips()}${credits()}</div></div>
     <div class="list" data-page="eat" inert>${eatPage(S)}</div><div class="list" data-page="todo" inert></div>
     <nav class="tabs" aria-label="Sections">${TABS.map(([id, name, icon]) => `<button data-view="${id}" aria-pressed="${id === "map"}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${name}</button>`).join("")}</nav>
     <p class="credit">© OpenStreetMap contributors, Overture Maps</p>`;
@@ -98,7 +98,7 @@ function startTrip(app) {
   app.todo();
   app.onchange = e => { const id = e.target.dataset.todo; if (id) { TODO.save(id, { done: e.target.checked }); app.todo(); $(`[data-todo="${CSS.escape(id)}"]`, todo)?.focus({ preventScroll: true }); } };
   app.onsubmit = e => { e.preventDefault(); const i = $(".add input", todo), v = i.value.trim(); if (!v) return; i.value = ""; TODO.save("c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { text: v, done: false }); app.todo(); };
-  function leave() { inside = false; spot = -1; app.classList.remove("inside"); back.hidden = true; cards.hidden = false; sheet.hidden = true; drawPins(); choose(cur, true); toCard(cur, false); }
+  function leave() { inside = false; spot = -1; app.classList.remove("inside"); back.hidden = true; cards.hidden = false; sheet.hidden = true; drawPins(); choose(cur, true); toCard(cur, false); app.onleave?.(); }
   const toCard = (i, smooth) => { const c = cards.children[i]; cards.scrollTo({ left: c.offsetLeft - (cards.clientWidth - c.offsetWidth) / 2, behavior: smooth && !calm.matches ? "smooth" : "instant" }); };
   let wait;
   cards.addEventListener("scroll", () => { clearTimeout(wait); wait = setTimeout(() => {
@@ -106,6 +106,7 @@ function startTrip(app) {
     const i = [...cards.children].reduce((b, c, j, a) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(a[b].offsetLeft + a[b].offsetWidth / 2 - mid) ? j : b, 0);
     if (i !== cur) choose(i); }, 90); });
   app.onclick = e => {
+    const act = e.target.dataset.do; if (act) return app.act(act);
     if (e.target.closest(".copy")) return copy(e.target.closest(".copy"));
     if (e.target.closest(".stay a, .stay summary")) return;
     const t = e.target, c = t.closest(".card"), p = t.closest(".pin"), v = t.closest("[data-view]"), h = t.closest("[data-stop]");
@@ -122,6 +123,11 @@ function startTrip(app) {
   };
   app.oninput = e => { if (e.target.matches(".wipe input")) e.target.parentNode.style.setProperty("--x", e.target.value + "%"); };
   const esckey = e => { if (e.key === "Escape" && inside) leave(); }; addEventListener("keydown", esckey);
+  // For redrawing with new data: what is showing now, and how to put it back
+  app.busy = () => inside;
+  app.at = () => ({ now, cur, y: now === "map" ? 0 : page(now).scrollTop });
+  app.back = p => { choose(p.cur); requestAnimationFrame(() => toCard(cur, false)); if (p.now !== "map") { view(p.now, true); page(p.now).scrollTop = p.y; } };
+  app.end = () => { map.end(); removeEventListener("keydown", esckey); };
   map.jump({ ...WHOLE, pad: pad() }); drawPins(); choose(cur); requestAnimationFrame(() => toCard(cur, false));
   if (new URLSearchParams(location.search).get("view")) { const v = new URLSearchParams(location.search).get("view"); if (TABS.some(x => x[0] === v)) view(v); }
 }
