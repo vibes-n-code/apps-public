@@ -105,6 +105,12 @@ function refill() { for (const im of $$("img[data-miss]")) { im.dataset.pic = im
 // All of Japan, and how far past it the map can be dragged
 const JAPAN = [122.5, 24, 146.5, 45.7], REACH = [121, 22, 148.5, 47], CLEAR = { t: 120, b: 282, l: 6, r: 6 };
 const mx = lon => (lon + 180) / 360, my = lat => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
+// Half and quarter size copies of a map, so zooming out never has to squeeze the full picture on every frame
+function shrink(im) {
+  const all = [im]; let w = im.naturalWidth, h = im.naturalHeight;
+  for (let i = 0; i < 2; i++) { const c = document.createElement("canvas"), g = (w = w >> 1, h = h >> 1, c.width = w, c.height = h, c.getContext("2d")); g.imageSmoothingQuality = "high"; g.drawImage(all[i], 0, 0, w, h); all.push(c); }
+  return all;
+}
 class TripMap {
   constructor(cv, { pad = {}, still = false, over = null, onmove = () => {}, onzoom = () => {}, line = "#fff", done = "#ffd84a" } = {}) {
     Object.assign(this, { cv, pad, still, over, onmove, onzoom, line, done, cx: mx(137.6), cy: my(35.8), k: 40000, layers: [], lost: new Set(), prog: 1, leg: -1 });
@@ -114,12 +120,14 @@ class TripMap {
     this.size();
     if (!still) this.touch();
   }
-  size() { const r = this.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 3); this.w = r.width; this.h = r.height; this.d = d; this.cv.width = r.width * d; this.cv.height = r.height * d; }
+  size() { const r = this.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 3); this.w = r.width; this.h = r.height; this.full = d; this.d = 0; this.fine(); }
+  // Two dots per point while it moves, every dot the screen has when it rests
+  fine() { const d = this.moving ? Math.min(this.full, 2) : this.full; if (d === this.d) return; this.d = d; this.cv.width = this.w * d; this.cv.height = this.h * d; }
   add(name) {
     if (this.layers.some(l => l.name === name)) return;
     const b = DATA.places.maps[name], l = { name, x: mx(b[0]), y: my(b[3]), w: mx(b[2]) - mx(b[0]), h: my(b[1]) - my(b[3]), im: new Image(), t0: 0 };
     this.layers.push(l); this.layers.sort((a, b) => b.w - a.w);
-    file("maps/" + name + ".webp").then(u => { l.im.onload = () => { l.t0 = performance.now(); l.ok = true; this.loop(); }; l.im.src = u; }).catch(() => { this.layers = this.layers.filter(x => x !== l); this.lost.add(name); });
+    file("maps/" + name + ".webp").then(u => { l.im.src = u; return l.im.decode().catch(e => { if (!l.im.naturalWidth) throw e; }); }).then(() => { l.cut = shrink(l.im); l.t0 = performance.now(); l.ok = true; this.loop(); }).catch(() => { this.layers = this.layers.filter(x => x !== l); this.lost.add(name); });
   }
   retry() { const again = [...this.lost]; this.lost.clear(); again.forEach(n => this.add(n)); }
   // Keeps the picture edge to edge: no farther out than all of Japan, and no farther to the side than the seas around it
@@ -161,12 +169,17 @@ class TripMap {
       const t = Math.min(1, (now - t0) / T), e = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
       const L = la + (lb - la) * e - dip * Math.sin(Math.PI * e), k = Math.exp(L);
       const m = dip ? e : Math.abs(la - lb) < .01 ? e : (1 / a.k - 1 / k) / (1 / a.k - 1 / b.k);
-      this.cx = a.x + (b.x - a.x) * m; this.cy = a.y + (b.y - a.y) * m; this.k = k; this.draw();
+      this.cx = a.x + (b.x - a.x) * m; this.cy = a.y + (b.y - a.y) * m; this.k = k; this.soon();
       if (t < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }
-  loop() { this.draw(); if (this.layers.some(l => l.ok && performance.now() - l.t0 < 400)) requestAnimationFrame(() => this.loop()); }
+  // While the map moves: one draw per frame however many fingers report, then a sharper one when it rests
+  soon() {
+    this.moving = true; clearTimeout(this.rest); this.rest = setTimeout(() => { this.moving = false; this.draw(); }, 140);
+    this.due ||= requestAnimationFrame(() => { this.due = 0; this.draw(); });
+  }
+  loop() { this.soon(); if (this.layers.some(l => l.ok && performance.now() - l.t0 < 400)) requestAnimationFrame(() => this.loop()); }
   at(x, y) { return [(x - this.cx) * this.k + this.w / 2, (y - this.cy) * this.k + this.h / 2]; }
   xy(p) { return this.at(mx(p[0]), my(p[1])); }
   // Draws the route up to one leg, with that leg partly drawn
@@ -174,17 +187,27 @@ class TripMap {
     const from = this.leg; this.leg = leg; this.prog = 1; const id = this.tr = {};
     if (leg < 0 || leg === from || calm.matches) return this.draw();
     this.prog = 0; const t0 = performance.now();
-    const step = n => { if (this.tr !== id) return; this.prog = Math.min(1, (n - t0) / 900); this.draw(); if (this.prog < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+    const step = n => { if (this.tr !== id) return; this.prog = Math.min(1, (n - t0) / 900); this.soon(); if (this.prog < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
   }
   draw() {
-    if (!this.w) return; this.limit(); const { g, d, w, h, k } = this;
+    if (!this.w) return; this.limit(); this.fine(); const { g, d, w, h, k } = this;
     g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.fillStyle = "#0a2a3e"; g.fillRect(0, 0, w, h);
     this.want();
+    let show = [];
     for (const l of this.layers) {
       if (!l.ok) continue;
       const [x, y] = this.at(l.x, l.y), W = l.w * k, H = l.h * k; if (x > w || y > h || x + W < 0 || y + H < 0) continue;
-      const base = l === this.layers[0], a = base ? 1 : Math.max(0, Math.min(1, (W - w * .35) / (w * .55)));
-      g.globalAlpha = a * (calm.matches ? 1 : Math.min(1, (performance.now() - l.t0) / 350)); g.imageSmoothingQuality = "high"; if (a) g.drawImage(l.im, x, y, W, H);
+      const a = (l === this.layers[0] ? 1 : Math.max(0, Math.min(1, (W - w * .35) / (w * .55)))) * (calm.matches ? 1 : Math.min(1, (performance.now() - l.t0) / 350)); if (!a) continue;
+      // A map that fills the screen, soft edges aside, hides the ones below it
+      if (a === 1 && x + W * .13 <= 0 && y + H * .13 <= 0 && x + W * .87 >= w && y + H * .87 >= h) show = [];
+      show.push([l, x, y, W, H, a]);
+    }
+    g.imageSmoothingQuality = this.moving ? "low" : "high";
+    for (const [l, x, y, W, H, a] of show) {
+      // Only the part on screen, from the smallest copy that is still sharp
+      const im = l.cut.findLast(c => (c.naturalWidth || c.width) >= W * d) || l.im, r = (im.naturalWidth || im.width) / W, q = (im.naturalHeight || im.height) / H;
+      const X = Math.max(x, -2), Y = Math.max(y, -2), R = Math.min(x + W, w + 2) - X, B = Math.min(y + H, h + 2) - Y;
+      g.globalAlpha = a; g.drawImage(im, (X - x) * r, (Y - y) * q, R * r, B * q, X, Y, R, B);
     }
     g.globalAlpha = 1; g.lineJoin = g.lineCap = "round";
     const near = k > 700000 ? .55 : 1;
@@ -221,7 +244,7 @@ class TripMap {
     const spot = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const spread = () => { const [a, b] = [...P.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
     const zoom = (f, x, y) => { const k = Math.max(this.least(), Math.min(14e6, this.k * f)); f = k / this.k; x -= this.w / 2; y -= this.h / 2; this.cx += x / this.k * (1 - 1 / f); this.cy += y / this.k * (1 - 1 / f); this.k = k; this.onzoom(f); };
-    const step = (x, y) => { const id = this.id = {}, t0 = performance.now(); let was = 0; const go = n => { if (this.id !== id) return; const t = Math.min(1, (n - t0) / 260), e = 1 - (1 - t) ** 3; zoom(2 ** (e - was), x, y); was = e; this.draw(); if (t < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); };
+    const step = (x, y) => { const id = this.id = {}, t0 = performance.now(); let was = 0; const go = n => { if (this.id !== id) return; const t = Math.min(1, (n - t0) / 260), e = 1 - (1 - t) ** 3; zoom(2 ** (e - was), x, y); was = e; this.soon(); if (t < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); };
     const clear = e => !e.target.closest(".tray"), bare = e => e.target === c || e.target.classList.contains("gap");
     const down = e => { if (e.button || !clear(e)) return; if (P.size) this.id = null; this.dragged = P.size > 0; P.set(e.pointerId, spot(e)); start = P.size === 1 ? spot(e) : null; if (P.size === 2) gap = spread(); if (e.target === c) c.setPointerCapture(e.pointerId); };
     const move = e => {
@@ -230,18 +253,18 @@ class TripMap {
       if (start) { start = null; this.id = null; this.dragged = true; if (e.target !== c) c.setPointerCapture(e.pointerId); }
       this.cx -= (n[0] - o[0]) / s / this.k; this.cy -= (n[1] - o[1]) / s / this.k; P.set(e.pointerId, n);
       if (s === 2) { const q = spread(), [a, b] = [...P.values()]; zoom(q / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gap = q; }
-      this.draw();
+      this.soon();
     };
     const up = e => {
       if (!P.delete(e.pointerId)) return; if (P.size === 2) gap = spread();
       if (e.type !== "pointerup" || !start || !bare(e)) return void (tap = null);
       const n = spot(e); if (tap && e.timeStamp - tap.t < 320 && Math.hypot(n[0] - tap.at[0], n[1] - tap.at[1]) < 30) { tap = null; step(...n); } else tap = { t: e.timeStamp, at: n };
     };
-    const wheel = e => { if (!clear(e)) return; e.preventDefault(); this.id = null; zoom(Math.exp(-e.deltaY * .002), ...spot(e)); this.draw(); };
+    const wheel = e => { if (!clear(e)) return; e.preventDefault(); this.id = null; zoom(Math.exp(-e.deltaY * .002), ...spot(e)); this.soon(); };
     for (const el of [c, ...(this.over || [])]) {
       el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
       el.addEventListener("wheel", wheel, { passive: false });
     }
   }
-  end() { this.id = this.tr = null; this.ro.disconnect(); }
+  end() { this.id = this.tr = null; clearTimeout(this.rest); cancelAnimationFrame(this.due); this.ro.disconnect(); }
 }
