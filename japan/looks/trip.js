@@ -4,7 +4,7 @@
 // Only for places with a real old photograph
 function wipe(s) {
   if (!s.then) return "";
-  return `<h3>Then and now</h3><div class="wipe" style="--x:50%;--c:${esc(s.color)};--at:${esc(s.then.at || "50%")}">${pic(s.id + "-now", s.name + " now", "now")}${pic(s.id + "-then", s.then.cap, "then")}
+  return `<h3>Then and now</h3><div class="wipe" style="--x:50%;--c:${esc(s.color)};--at:${esc(s.then.at || "50%")}">${pic(s.then.match || s.id + "-now", s.name + " now", "now")}${pic(s.id + "-then", s.then.cap, "then")}
     <span class="yr old">${esc(s.then.year)}</span><span class="yr new">${esc(s.now)}</span><i class="bar"></i>
     <input type="range" min="0" max="100" value="50" step="0.5" aria-label="Slide between ${esc(s.then.year)} and now"></div>
     <p class="cap">${esc(s.then.cap)}${s.then.credit ? ` <small>${esc(s.then.credit)}</small>` : ""}</p>`;

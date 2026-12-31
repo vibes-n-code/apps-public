@@ -39,7 +39,7 @@ h1,h2,h3,h4,p,figure,ul{margin:0}ul{padding:0;list-style:none}
 .cards{position:absolute;inset:auto 0 calc(24px + var(--nav));display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 14vw;scrollbar-width:none}.cards[hidden]{display:none}
 .card{position:relative;flex:0 0 min(72vw,330px);height:172px;border-radius:18px;overflow:hidden;scroll-snap-align:center;box-shadow:0 8px 26px rgba(0,15,28,.45)}
 .card .t{position:absolute;inset:auto 0 0;padding:44px 16px 13px;color:#fff;background:linear-gradient(transparent,rgba(3,17,27,.88))}.card b{display:block;font-size:25px;font-weight:900;line-height:1.1}.card small{font-size:13.5px}
-.look-map .credit{position:absolute;left:0;right:0;bottom:calc(5px + var(--nav));text-align:center;color:rgba(226,230,232,.62);opacity:1;font-size:10px;pointer-events:none}
+.look-map .credit{position:absolute;left:0;right:0;bottom:calc(5px + var(--nav));text-align:center;color:#e4e4e4;opacity:.8;text-shadow:0 0 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.75);font-size:10px;pointer-events:none}
 .sheet{position:absolute;z-index:5;inset:calc(66px + env(safe-area-inset-top)) 0 var(--nav);overflow-y:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;pointer-events:none;scrollbar-width:none;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
 .sheet[hidden]{display:none}@keyframes rise{from{transform:translateY(50%)}}
 .gap{height:calc(100% - 112px)}
