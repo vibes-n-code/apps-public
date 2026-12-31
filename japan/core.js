@@ -188,29 +188,31 @@ class TripMap {
     }
     g.globalAlpha = 1; this.onmove(this);
   }
-  // Drag, pinch, wheel and double tap. Pins sit above the canvas, so gestures that begin on one count too.
+  // Drag, pinch, wheel and double tap. Pins and the clear part of the tray sit above the canvas, so gestures
+  // that begin on them count too. `dragged` tells a drag from a tap.
   touch() {
     const P = new Map(), c = this.cv; let gap = 0, start = null, tap = null;
     const spot = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const spread = () => { const [a, b] = [...P.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
     const zoom = (f, x, y) => { const k = Math.max(15000, Math.min(14e6, this.k * f)); f = k / this.k; x -= this.w / 2; y -= this.h / 2; this.cx += x / this.k * (1 - 1 / f); this.cy += y / this.k * (1 - 1 / f); this.k = k; this.onzoom(f); };
     const step = (x, y) => { const id = this.id = {}, t0 = performance.now(); let was = 0; const go = n => { if (this.id !== id) return; const t = Math.min(1, (n - t0) / 260), e = 1 - (1 - t) ** 3; zoom(2 ** (e - was), x, y); was = e; this.draw(); if (t < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); };
-    const down = e => { if (e.button) return; this.id = null; P.set(e.pointerId, spot(e)); start = P.size === 1 ? spot(e) : null; if (P.size === 2) gap = spread(); if (e.target === c) c.setPointerCapture(e.pointerId); };
+    const clear = e => !e.target.closest(".tray"), bare = e => e.target === c || e.target.classList.contains("gap");
+    const down = e => { if (e.button || !clear(e)) return; this.id = null; this.dragged = P.size > 0; P.set(e.pointerId, spot(e)); start = P.size === 1 ? spot(e) : null; if (P.size === 2) gap = spread(); if (e.target === c) c.setPointerCapture(e.pointerId); };
     const move = e => {
       const o = P.get(e.pointerId); if (!o) return; const n = spot(e), s = P.size;
-      if (start && Math.hypot(n[0] - start[0], n[1] - start[1]) < 6) return;
-      if (start) { start = null; if (e.target !== c) c.setPointerCapture(e.pointerId); }
+      if (start && Math.hypot(n[0] - start[0], n[1] - start[1]) < 10) return;
+      if (start) { start = null; this.dragged = true; if (e.target !== c) c.setPointerCapture(e.pointerId); }
       this.cx -= (n[0] - o[0]) / s / this.k; this.cy -= (n[1] - o[1]) / s / this.k; P.set(e.pointerId, n);
       if (s === 2) { const q = spread(), [a, b] = [...P.values()]; zoom(q / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gap = q; }
       this.draw();
     };
     const up = e => {
       if (!P.delete(e.pointerId)) return; if (P.size === 2) gap = spread();
-      if (e.type !== "pointerup" || !start || e.target !== c) return void (tap = null);
+      if (e.type !== "pointerup" || !start || !bare(e)) return void (tap = null);
       const n = spot(e); if (tap && e.timeStamp - tap.t < 320 && Math.hypot(n[0] - tap.at[0], n[1] - tap.at[1]) < 30) { tap = null; step(...n); } else tap = { t: e.timeStamp, at: n };
     };
-    const wheel = e => { e.preventDefault(); this.id = null; zoom(Math.exp(-e.deltaY * .002), ...spot(e)); this.draw(); };
-    for (const el of [c, this.over].filter(Boolean)) {
+    const wheel = e => { if (!clear(e)) return; e.preventDefault(); this.id = null; zoom(Math.exp(-e.deltaY * .002), ...spot(e)); this.draw(); };
+    for (const el of [c, ...(this.over || [])]) {
       el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
       el.addEventListener("wheel", wheel, { passive: false });
     }

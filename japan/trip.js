@@ -36,7 +36,7 @@ function startTrip(app) {
   const pins = $(".pins", app), cards = $(".cards", app), sheet = $(".sheet", app), back = $(".back", app);
   const roll = $(".list", app); let cur = W.stop, inside = false, spot = -1, from = false;
   const pad = () => inside ? { t: 140, b: innerWidth > 860 ? 90 : Math.round(innerHeight * .5), l: innerWidth > 860 ? 440 : 34, r: 34 } : { t: 100, b: 282, l: 34, r: 52 };
-  const map = new TripMap($(".map", app), { pad: pad(), onmove: place, over: pins, onzoom });
+  const map = new TripMap($(".map", app), { pad: pad(), onmove: place, over: [pins, sheet], onzoom });
   // The tray is one long scroller over the map: scrolling the page lifts it, zooming in on the map drops it to its title.
   const PEEK = 112, mid = () => Math.max(PEEK, Math.round(innerHeight * .5) - $(".tabs", app).offsetHeight), high = () => sheet.clientHeight - PEEK;
   const wide = () => innerWidth > 860;
@@ -55,6 +55,18 @@ function startTrip(app) {
       ? `<div class="pin home" data-at='${JSON.stringify(S[cur].at)}'><span>${esc(S[cur].hotel.name)}</span></div>` + S[cur].spots.map((p, j) => `<button class="pin spot${j === spot ? " on" : ""}${p.photo ? "" : " bare"}" data-j="${j}" data-at='${JSON.stringify(p.at)}' aria-label="${esc(p.n)}">${pic(p.photo)}<span>${esc(p.n)}</span></button>`).join("")
       : S.map((s, i) => { const [x, y] = s.pin || [0, -50], len = Math.hypot(x, y); return `<button class="pin stop${i === cur ? " on" : ""}" data-i="${i}" data-at='${JSON.stringify(s.at)}' aria-label="Stop ${i + 1}, ${esc(s.name)}"><i style="width:${len}px;transform:rotate(${Math.atan2(y, x)}rad)"></i><span class="ph" style="translate:${x}px ${y}px">${pic(s.id + "-now")}</span><b class="no" style="translate:${x}px ${y}px">${i + 1}</b></button>`; }).join("");
     fill(pins); place();
+  }
+  // A tap goes to the nearest place, up to a fingertip away from its picture or dot
+  function near(x, y) {
+    let best = null, least = 20;
+    for (const p of $$("button.pin", pins)) {
+      if (p.style.visibility === "hidden") continue;
+      const o = p.getBoundingClientRect(), im = $(".ph", p) || (p.classList.contains("bare") ? null : $("img", p));
+      const parts = p.dataset.i ? [[o.left, o.top, 6]] : [[o.left + o.width / 2, o.top + 9, 9]];
+      if (im) { const r = im.getBoundingClientRect(); parts.push([r.left + r.width / 2, r.top + r.height / 2, r.width / 2]); }
+      for (const [a, b, r] of parts) { const d = Math.hypot(x - a, y - b) - r; if (d < least) { least = d; best = p; } }
+    }
+    return best;
   }
   const focus = s => ({ at: s.at, z: 2.6, pad: pad() });
   function choose(i, move) {
@@ -109,7 +121,8 @@ function startTrip(app) {
     const act = e.target.dataset.do; if (act) return app.act(act);
     if (e.target.closest(".copy")) return copy(e.target.closest(".copy"));
     if (e.target.closest(".stay a, .stay summary")) return;
-    const t = e.target, c = t.closest(".card"), p = t.closest(".pin"), v = t.closest("[data-view]"), h = t.closest("[data-stop]");
+    const t = e.target, onmap = t.closest(".map, .pin, .gap"); if (onmap && e.detail && map.dragged) return;
+    const c = t.closest(".card"), p = onmap && (e.detail && near(e.clientX, e.clientY) || t.closest(".pin")), v = t.closest("[data-view]"), h = t.closest("[data-stop]");
     if (v) { from = false; back.textContent = "Whole trip"; return view(v.dataset.view); }
     if (h) { const f = now; view("map", true); enter(+h.dataset.stop, h.dataset.j ? +h.dataset.j : -1); from = f; back.textContent = "Back to " + TABS.find(x => x[0] === f)[1]; return; }
     if (t.dataset.gone) { TODO.save(t.dataset.gone, { gone: true }); return app.todo(); }
