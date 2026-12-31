@@ -26,14 +26,14 @@ const TABS = [
 function startTrip(app) {
   const S = DATA.stops, W = when(), WHOLE = { box: [135.25, 34.35, 140.15, 37.1] };
   app.innerHTML = `<canvas class="map" aria-label="Map of the trip"></canvas><div class="pins"></div>
-    <header><div><h1>${esc(DATA.trip.title)}</h1><p class="dates">${esc(range(DATA.trip.start, DATA.trip.homeBy || DATA.trip.end))}</p><p class="count">${W.before ? `<b>${esc(W.n)}</b> ` : ""}<span>${esc(W.label)}</span></p></div><button class="back" aria-label="Back to the full map" hidden>Full map</button></header>
+    <header><div><h1>${esc(DATA.trip.title)}</h1><p class="dates">${esc(range(DATA.trip.start, DATA.trip.homeBy || DATA.trip.end))}</p><p class="count">${W.before ? `<b>${esc(W.n)}</b> ` : ""}<span>${esc(W.label)}</span></p></div><button class="back" aria-label="Back to the full map" hidden>Full map</button><button class="back fit" hidden>All stops</button></header>
     <div class="cards">${S.map((s, i) => `<button class="card" data-i="${i}">${pic(s.id + "-now", s.name)}<em class="no">${i + 1}</em><span class="t"><b>${esc(s.name)}</b><small>${esc(range(s.hotel.checkIn, s.hotel.checkOut))} · ${esc(s.hotel.name)}${tag(s.hotel.status)}</small></span></button>`).join("")}</div>
     <section class="sheet" hidden></section>
     <div class="list" data-page="list" inert>${dayList(S)}<div class="end">${tips()}${credits()}</div></div>
     <div class="list" data-page="eat" inert>${eatPage(S)}</div><div class="list" data-page="todo" inert></div>
     <nav class="tabs" aria-label="Sections">${TABS.map(([id, name, icon]) => `<button data-view="${id}" aria-pressed="${id === "map"}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${name}</button>`).join("")}</nav>
     <p class="credit">© OpenStreetMap contributors, Overture Maps</p>`;
-  const pins = $(".pins", app), cards = $(".cards", app), sheet = $(".sheet", app), back = $(".back", app);
+  const pins = $(".pins", app), cards = $(".cards", app), sheet = $(".sheet", app), back = $(".back", app), fit = $(".fit", app);
   const roll = $(".list", app); let cur = W.stop, inside = false, spot = -1, from = false;
   const pad = () => inside ? { t: 140, b: innerWidth > 860 ? 110 : Math.round(innerHeight * .5) + 24, l: innerWidth > 860 ? 480 : 56, r: 56 } : innerHeight < 500 ? { t: 60, b: 190, l: 200, r: 52 } : { t: 100, b: 282, l: 34, r: 52 };
   const map = new TripMap($(".map", app), { pad: pad(), onmove: place, over: [pins, sheet], onzoom });
@@ -50,6 +50,8 @@ function startTrip(app) {
   function place(m) {
     m ||= map;
     for (const p of pins.children) { const [x, y] = m.xy(JSON.parse(p.dataset.at)); p.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; p.style.visibility = x < -80 || y < -80 || x > m.w + 80 || y > m.h + 80 ? "hidden" : ""; }
+    // Once the map has been moved, a way back to every stop in view. It waits out any flight.
+    if (inside) fit.hidden = true; else if (!m.id || !m.moving) { const f = m.frame({ ...WHOLE, pad: pad() }); fit.hidden = Math.hypot(f.x - m.cx, f.y - m.cy) * m.k < 24 && Math.abs(Math.log(m.k / f.k)) < .08; }
     if (inside) unclutter($$(".pin span", pins), $$(".pin.spot:not(.bare) img", pins));
   }
   function drawPins() {
@@ -130,6 +132,7 @@ function startTrip(app) {
     if (e.target.closest(".copy")) return copy(e.target.closest(".copy"));
     if (e.target.closest(".stay a, .stay summary")) return;
     const t = e.target, onmap = t.closest(".map, .pin, .gap"); if (onmap && e.detail && map.dragged) return;
+    if (t.closest(".fit")) { fit.hidden = true; return map.fly({ ...WHOLE, pad: pad() }); }
     const c = t.closest(".card"), p = onmap && (e.detail && near(e.clientX, e.clientY) || t.closest(".pin")), v = t.closest("[data-view]"), h = t.closest("[data-stop]");
     if (v) { from = false; backTo(); return view(v.dataset.view); }
     if (h) { const f = now; view("map", true); enter(+h.dataset.stop, h.dataset.j ? +h.dataset.j : -1); from = f; backTo(TABS.find(x => x[0] === f)[1]); return; }
