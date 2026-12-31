@@ -5,17 +5,17 @@ const STATE = { booked: "booked", todo: "to book", maybe: "idea", open: "not pic
 function eatPage(S) {
   const all = [...(DATA.trip.restaurants || []).map(r => ({ ...r, n: r.name })), ...(DATA.places.food || []).map(f => ({ ...f, status: f.spot ? "" : "open" }))];
   const count = s => all.filter(x => x.status === s).length, sum = Object.keys(STATE).filter(count).map(k => `${count(k)} ${STATE[k]}${k === "maybe" && count(k) > 1 ? "s" : ""}`).join(", ");
+  // Pictures here are of the place to eat itself, never of the area
   const row = (x, s, i) => {
     const j = x.spot ? s.spots.findIndex(p => p.n === x.spot) : -1, p = s.spots[j];
-    return `<article class="eat ${esc(x.status)}"><div class="top"><div><h3>${esc(x.n)}</h3><p>${esc([x.date && dow(x.date), x.time].filter(Boolean).join(", "))}</p></div>${x.status ? `<span class="tag ${esc(x.status)}">${esc(STATE[x.status])}</span>` : ""}</div>
+    return `<article class="eat ${esc(x.status)}">${x.photo || p?.photo && !x.id ? `<figure>${pic(x.photo || p.photo, x.n)}</figure>` : ""}<div class="top"><div><h4>${esc(x.n)}</h4><p>${esc([x.date && dow(x.date), x.time].filter(Boolean).join(", "))}</p></div>${x.status ? `<span class="tag ${esc(x.status)}">${esc(STATE[x.status])}</span>` : ""}</div>
       ${x.cuisine ? `<p>${esc(x.cuisine)}</p>` : p ? `<p>${esc(p.p)}</p>` : ""}
       ${x.book && x.status !== "booked" ? `<p><b>How to book.</b> ${esc(x.book)}</p>` : ""}${x.notes ? `<p class="soft">${esc(x.notes)}</p>` : ""}
-      ${x.link || p ? `<p class="acts">${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Reserve</a>` : ""}${p ? `<button data-stop="${i}" data-j="${j}">On the map</button>` : ""}</p>` : ""}</article>`;
+      ${x.link || p || x.map ? `<p class="acts">${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Reserve</a>` : ""}${p ? `<button data-stop="${i}" data-j="${j}">On the map</button>` : ""}${x.map && !x.photo ? `<a class="quiet" href="${esc(mapsUrl(x.map))}" target="_blank" rel="noopener noreferrer">See photos</a>` : ""}</p>` : ""}</article>`;
   };
   return `<div class="head"><h2>Eat</h2><p>${esc(sum)}</p></div>` + S.map((s, i) => {
     const mine = all.filter(x => x.stop === s.id).sort((a, b) => (a.date || "9").localeCompare(b.date || "9")); if (!mine.length) return "";
-    const food = mine.map(x => !x.id && s.spots.find(p => p.n === x.spot && p.photo)).find(Boolean);
-    return `<section class="food"><button class="band" data-stop="${i}">${pic(food ? food.photo : s.id + "-now", food ? food.n : s.name)}<span><em class="no">${i + 1}</em><b>${esc(s.name)}</b><small>${esc(range(s.hotel.checkIn, s.hotel.checkOut))}</small></span></button><div class="rows">${mine.map(x => row(x, s, i)).join("")}</div></section>`;
+    return `<section class="food"><h3 class="area"><em class="no">${i + 1}</em><b>${esc(s.name)}</b><small>${esc(range(s.hotel.checkIn, s.hotel.checkOut))}</small></h3><div class="rows">${mine.map(x => row(x, s, i)).join("")}</div></section>`;
   }).join("");
 }
 
