@@ -113,8 +113,8 @@ img.none,img[data-pic=""]{opacity:0}
 .meter{height:8px;margin-top:12px;border-radius:4px;background:#dbe6ea;overflow:hidden}.meter i{display:block;height:100%;background:#1d6b4a}
 .add{display:flex;gap:8px;max-width:900px;margin:auto;padding:0 18px}.add input{flex:1;height:48px;padding:0 14px;border:2px solid #b9c5cb;border-radius:12px;font:inherit;color:inherit;background:#fff}.add button{height:48px;padding:0 20px;border-radius:12px;font-weight:700;background:#10212c;color:#fff}.saved{max-width:900px;margin:auto;padding:12px 18px 24px;font-size:14px;color:var(--muted)}
 .acts .quiet{background:#e6f0f3;color:#10212c}
-/* The countdown is a slim cream ticket, so it doesn't read as a third line of the title */
-.look-map header .count{display:inline-flex;align-items:center;margin-top:10px;border-radius:5px;background:#fff6d6;color:#10212c;font-size:13px;line-height:1;text-shadow:none;box-shadow:0 1px 6px rgba(6,32,48,.3)}
+/* The countdown is a slim pale lemon ticket, so it doesn't read as a third line of the title */
+.look-map header .count{display:inline-flex;align-items:center;margin-top:10px;border-radius:5px;background:#fff0b0;color:#10212c;font-size:13px;line-height:1;text-shadow:none;box-shadow:0 1px 6px rgba(6,32,48,.3)}
 .look-map header .count b{padding:5px 8px;border-right:1.5px dashed rgba(16,33,44,.45);font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
 .look-map header .count span{display:inline-block;padding:6px 9px}
 .look-map header .count span::first-letter{text-transform:uppercase}
