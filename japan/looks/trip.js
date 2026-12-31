@@ -26,7 +26,7 @@ const TABS = [
 function startTrip(app) {
   const S = DATA.stops, W = when(), WHOLE = { box: [135.25, 34.35, 140.15, 37.1] };
   app.innerHTML = `<canvas class="map" aria-label="Map of the trip"></canvas><div class="pins"></div>
-    <header><div><h1>${esc(DATA.trip.title)}</h1><p class="dates">${esc(range(DATA.trip.start, DATA.trip.homeBy || DATA.trip.end))}</p><p class="count">${W.before ? `<b>${esc(W.n)}</b> ` : ""}<span>${esc(W.label.replace("to go", "to\u00a0go"))}</span></p></div><button class="back" hidden>Whole trip</button></header>
+    <header><div><h1>${esc(DATA.trip.title)}</h1><p class="dates">${esc(range(DATA.trip.start, DATA.trip.homeBy || DATA.trip.end))}</p><p class="count">${W.before ? `<b>${esc(W.n)}</b> ` : ""}<span>${esc(W.label)}</span></p></div><button class="back" hidden>Whole trip</button></header>
     <div class="cards">${S.map((s, i) => `<button class="card" data-i="${i}">${pic(s.id + "-now", s.name)}<em class="no">${i + 1}</em><span class="t"><b>${esc(s.name)}</b><small>${esc(range(s.hotel.checkIn, s.hotel.checkOut))} · ${esc(s.hotel.name)}${tag(s.hotel.status)}</small></span></button>`).join("")}</div>
     <section class="sheet" hidden></section>
     <div class="list" data-page="list" inert>${dayList(S)}<div class="end">${credits()}</div></div>
