@@ -1,0 +1,36 @@
+"use strict";
+// The Eat and To do sections.
+const STATE = { booked: "booked", todo: "to book", maybe: "idea", open: "not picked" };
+// Eat: tables from the trip, food stops on the map, and meals in the plan that still need a place
+function eatPage(S) {
+  const all = [...(DATA.trip.restaurants || []).map(r => ({ ...r, n: r.name })), ...(DATA.places.food || []).map(f => ({ ...f, status: f.spot ? "" : "open" }))];
+  const count = s => all.filter(x => x.status === s).length, sum = Object.keys(STATE).filter(count).map(k => `${count(k)} ${STATE[k]}${k === "maybe" && count(k) > 1 ? "s" : ""}`).join(", ");
+  const row = (x, s, i) => {
+    const j = x.spot ? s.spots.findIndex(p => p.n === x.spot) : -1, p = s.spots[j];
+    return `<article class="eat ${esc(x.status)}"><div class="top"><div><h3>${esc(x.n)}</h3><p>${esc([x.date && dow(x.date), x.time].filter(Boolean).join(", "))}</p></div>${x.status ? `<span class="tag ${esc(x.status)}">${esc(STATE[x.status])}</span>` : ""}</div>
+      ${x.cuisine ? `<p>${esc(x.cuisine)}</p>` : p ? `<p>${esc(p.p)}</p>` : ""}
+      ${x.book && x.status !== "booked" ? `<p><b>How to book.</b> ${esc(x.book)}</p>` : ""}${x.notes ? `<p class="soft">${esc(x.notes)}</p>` : ""}
+      ${x.link || p ? `<p class="acts">${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Reserve</a>` : ""}${p ? `<button data-stop="${i}" data-j="${j}">On the map</button>` : ""}</p>` : ""}</article>`;
+  };
+  return `<div class="head"><h2>Eat</h2><p>${esc(sum)}</p></div>` + S.map((s, i) => {
+    const mine = all.filter(x => x.stop === s.id).sort((a, b) => (a.date || "9").localeCompare(b.date || "9")); if (!mine.length) return "";
+    const food = mine.map(x => !x.id && s.spots.find(p => p.n === x.spot && p.photo)).find(Boolean);
+    return `<section class="food"><button class="band" data-stop="${i}">${pic(food ? food.photo : s.id + "-now", food ? food.n : s.name)}<span><em class="no">${i + 1}</em><b>${esc(s.name)}</b><small>${esc(range(s.hotel.checkIn, s.hotel.checkOut))}</small></span></button><div class="rows">${mine.map(x => row(x, s, i)).join("")}</div></section>`;
+  }).join("");
+}
+
+// To do: the same list and check-offs as the rest of the app. The example page keeps them only while it is open.
+const TODO = { shown: {}, get entries() { return window.INLINE ? this.shown : store.entries; },
+  save(id, change) { const e = { [id]: { ...this.entries[id], ...change, t: Date.now() } }; window.INLINE ? Object.assign(this.shown, e) : store.save(e); } };
+function todoPage(S) {
+  const E = TODO.entries, done = x => !!E[x.id]?.done;
+  const all = [...DATA.trip.todos, ...Object.entries(E).filter(([, x]) => x.text && !x.gone).map(([id, x]) => ({ id, t: x.text, own: true, kind: "Added by you" }))];
+  const open = all.filter(x => !done(x)), n = all.length - open.length, groups = new Map([["By date", open.filter(x => x.due).sort((a, b) => a.due.localeCompare(b.due))]]);
+  for (const x of open) if (!x.due) { const k = x.kind || "Sort out"; groups.set(k, [...(groups.get(k) || []), x]); }
+  groups.set("Done", all.filter(done));
+  const row = x => { const i = S.findIndex(s => s.id === x.stop);
+    return `<li class="${done(x) ? "done" : ""}"><label><input type="checkbox" data-todo="${esc(x.id)}"${done(x) ? " checked" : ""}><span>${x.due ? `<b class="${!done(x) && x.due < today() ? "late" : ""}">${esc(dow(x.due))}</b>` : ""}${esc(x.t)}</span></label>${x.own ? `<button class="gone" data-gone="${esc(x.id)}" aria-label="Remove ${esc(x.t)}">Remove</button>` : i >= 0 ? `<button class="thumb" data-stop="${i}" aria-label="Show ${esc(S[i].name)}">${pic(S[i].id + "-now")}</button>` : ""}</li>`; };
+  return `<div class="head"><h2>To do</h2><p>${n} of ${all.length} done</p><div class="meter"><i style="width:${all.length ? n / all.length * 100 : 0}%"></i></div></div>
+    ${[...groups].filter(([, l]) => l.length).map(([k, l]) => `<section class="tasks"><h3>${esc(k)}</h3><ul>${l.map(row).join("")}</ul></section>`).join("")}
+    <form class="add"><input name="t" placeholder="Add something" aria-label="Add something" autocomplete="off" enterkeyhint="done"><button>Add</button></form><p class="saved" role="status">${window.INLINE ? "Check-offs in this preview clear when you close it." : ""}</p>`;
+}
