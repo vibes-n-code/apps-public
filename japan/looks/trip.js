@@ -1,31 +1,43 @@
 "use strict";
 // One trip, two ways to see it. The map is the main screen: swipe the photo cards to travel the route, tap a
-// place to fly in. Photos shows the same stops day by day. Switching keeps your place.
+// place to fly in. Itinerary shows the same stops day by day, photos first. Switching keeps your place.
 function wipe(s) {
   return `<h3>Then and now</h3><div class="wipe" style="--x:50%;--c:${esc(s.color)};--at:${esc(s.then.at || "50%")}">${pic(s.id + "-now", s.name + " now", "now")}${pic(s.id + "-then", s.then.cap, "then")}
     <span class="yr old">${esc(s.then.year)}</span><span class="yr new">${esc(s.now)}</span><i class="bar"></i>
     <input type="range" min="0" max="100" value="50" step="0.5" aria-label="Slide between ${esc(s.then.year)} and now"></div>
     <p class="cap">${esc(s.then.cap)}${s.then.credit ? ` <small>${esc(s.then.credit)}</small>` : ""}</p>`;
 }
-function photoTrip(S) {
+function dayList(S) {
   const shots = (s, i, d) => { const p = s.spots.map((p, j) => ({ ...p, j })).filter(p => p.photo && p.day === d.date); return p.length ? `<div class="shots n${Math.min(p.length, 4)}">${p.map(p => `<button data-stop="${i}" data-j="${p.j}" aria-label="${esc(p.n)}, show on the map">${pic(p.photo)}<b>${esc(p.n)}</b></button>`).join("")}</div>` : ""; };
   return S.map((s, i) => `<section class="leg" data-i="${i}" style="--c:${esc(s.color)}">
-    <button class="hero" data-stop="${i}">${pic(s.id + "-now", s.name)}<span class="t"><b>${esc(s.name)}</b><small>${esc(range(s.hotel.checkIn, s.hotel.checkOut))} · ${esc(s.hotel.name)}${tag(s.hotel.status)}</small><i>Map and history</i></span></button>
+    <button class="hero" data-stop="${i}">${pic(s.id + "-now", s.name)}<span class="t"><em class="no">${i + 1}</em><b>${esc(s.name)}</b><small>${esc(range(s.hotel.checkIn, s.hotel.checkOut))} · ${esc(s.hotel.name)}${tag(s.hotel.status)}</small><i>Map and history</i></span></button>
     ${s.days.map(d => `<div class="date" data-date="${esc(d.date)}">${plan(d, shots(s, i, d))}</div>`).join("")}</section>`).join("");
 }
+// The bar at the bottom. A new section is one more line here and its own part of the page.
+const TABS = [
+  ["map", "Map", '<path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5zM9 3.5V18M15 6v14.5"/>'],
+  ["list", "Itinerary", '<rect x="3" y="3.5" width="18" height="10" rx="2"/><path d="M3.5 17.5h17M3.5 21h10"/>']
+];
 function startTrip(app) {
   const S = DATA.stops, W = when(), WHOLE = { box: [135.25, 34.35, 140.15, 37.1] };
   app.innerHTML = `<canvas class="map" aria-label="Map of the trip"></canvas><div class="pins"></div>
     <header><div><h1>${esc(DATA.trip.title)}</h1><p>${W.after ? esc(W.label) : `<b>${esc(W.before ? W.n : "")}</b> ${esc(W.label)}`}</p></div><button class="back" hidden>Whole trip</button></header>
-    <div class="cards">${S.map((s, i) => `<button class="card" data-i="${i}">${pic(s.id + "-now", s.name)}<span class="t"><b>${esc(s.name)}</b><small>${esc(range(s.hotel.checkIn, s.hotel.checkOut))} · ${esc(s.hotel.name)}${tag(s.hotel.status)}</small></span></button>`).join("")}</div>
+    <div class="cards">${S.map((s, i) => `<button class="card" data-i="${i}">${pic(s.id + "-now", s.name)}<em class="no">${i + 1}</em><span class="t"><b>${esc(s.name)}</b><small>${esc(range(s.hotel.checkIn, s.hotel.checkOut))} · ${esc(s.hotel.name)}${tag(s.hotel.status)}</small></span></button>`).join("")}</div>
     <section class="sheet" hidden></section>
-    <div class="photos" inert>${photoTrip(S)}<div class="end">${credits()}</div></div>
-    <nav class="turn" aria-label="How to see the trip"><button data-view="map" aria-pressed="true">Map</button><button data-view="photos" aria-pressed="false">Photos</button></nav>
+    <div class="list" inert>${dayList(S)}<div class="end">${credits()}</div></div>
+    <nav class="tabs" aria-label="Sections">${TABS.map(([id, name, icon]) => `<button data-view="${id}" aria-pressed="${id === "map"}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${name}</button>`).join("")}</nav>
     <p class="credit">© OpenStreetMap contributors, Overture Maps</p>`;
   const pins = $(".pins", app), cards = $(".cards", app), sheet = $(".sheet", app), back = $(".back", app);
-  const roll = $(".photos", app); let cur = W.stop, inside = false, spot = -1, from = false;
-  const pad = () => inside ? { t: 140, b: innerWidth > 860 ? 30 : Math.round(innerHeight * .5), l: innerWidth > 860 ? 440 : 34, r: 34 } : { t: 100, b: 224, l: 34, r: 52 };
-  const map = new TripMap($(".map", app), { pad: pad(), onmove: place });
+  const roll = $(".list", app); let cur = W.stop, inside = false, spot = -1, from = false;
+  const pad = () => inside ? { t: 140, b: innerWidth > 860 ? 90 : Math.round(innerHeight * .5), l: innerWidth > 860 ? 440 : 34, r: 34 } : { t: 100, b: 282, l: 34, r: 52 };
+  const map = new TripMap($(".map", app), { pad: pad(), onmove: place, over: pins, onzoom });
+  // The tray is one long scroller over the map: scrolling the page lifts it, zooming in on the map drops it to its title.
+  const PEEK = 112, mid = () => Math.max(PEEK, Math.round(innerHeight * .5) - $(".tabs", app).offsetHeight), high = () => sheet.clientHeight - PEEK;
+  const wide = () => innerWidth > 860;
+  const tray = (y, smooth) => { if (!wide()) sheet.scrollTo({ top: y, behavior: smooth && !calm.matches ? "smooth" : "instant" }); };
+  let zoomed = 1, busy = 0;
+  function onzoom(f) { if (!inside || wide()) return; zoomed = f < 1 ? 1 : zoomed * f; if (zoomed > 1.06 && sheet.scrollTop > 2 && performance.now() > busy) { busy = performance.now() + 600; tray(0, true); } }
+  function fillTray(s) { sheet.innerHTML = `<div class="gap"></div><div class="tray">${sheetHtml(s)}</div>`; app.style.setProperty("--mid", mid() + "px"); fill(sheet); zoomed = 1; tray(mid() - PEEK); if (wide()) sheet.scrollTop = 0; }
   map.add("japan");
   function place(m) {
     m ||= map;
@@ -35,7 +47,7 @@ function startTrip(app) {
   function drawPins() {
     pins.innerHTML = inside
       ? `<div class="pin home" data-at='${JSON.stringify(S[cur].at)}'><span>${esc(S[cur].hotel.name)}</span></div>` + S[cur].spots.map((p, j) => `<button class="pin spot${j === spot ? " on" : ""}${p.photo ? "" : " bare"}" data-j="${j}" data-at='${JSON.stringify(p.at)}' aria-label="${esc(p.n)}">${pic(p.photo)}<span>${esc(p.n)}</span></button>`).join("")
-      : S.map((s, i) => { const [x, y] = s.pin || [0, -50], len = Math.hypot(x, y); return `<button class="pin stop${i === cur ? " on" : ""}" data-i="${i}" data-at='${JSON.stringify(s.at)}' aria-label="${esc(s.name)}"><i style="width:${len}px;transform:rotate(${Math.atan2(y, x)}rad)"></i><span class="ph" style="translate:${x}px ${y}px">${pic(s.id + "-now")}</span></button>`; }).join("");
+      : S.map((s, i) => { const [x, y] = s.pin || [0, -50], len = Math.hypot(x, y); return `<button class="pin stop${i === cur ? " on" : ""}" data-i="${i}" data-at='${JSON.stringify(s.at)}' aria-label="Stop ${i + 1}, ${esc(s.name)}"><i style="width:${len}px;transform:rotate(${Math.atan2(y, x)}rad)"></i><span class="ph" style="translate:${x}px ${y}px">${pic(s.id + "-now")}</span><b class="no" style="translate:${x}px ${y}px">${i + 1}</b></button>`; }).join("");
     fill(pins); place();
   }
   const focus = s => ({ at: s.at, z: 2.6, pad: pad() });
@@ -48,8 +60,8 @@ function startTrip(app) {
   function sheetHtml(s) {
     const p = s.spots[spot];
     return `<button class="grab" aria-label="Show more or less"></button>
-      ${p ? `${p.photo ? `<figure>${pic(p.photo, p.n)}</figure>` : ""}<h2>${esc(p.n)}</h2><p class="when">${p.day ? esc(dow(p.day)) : esc(s.name)}</p><p>${esc(p.p)}</p><p class="acts"><a href="${esc(mapsUrl(p.at[1] + "," + p.at[0]))}" target="_blank" rel="noopener noreferrer">Directions</a><button class="all">Back to ${esc(s.name)}</button></p>`
-      : `<div class="lead"><div><h2>${esc(s.name)}</h2><p class="when">${esc(range(s.hotel.checkIn, s.hotel.checkOut))}, ${nights(s.hotel)} night${nights(s.hotel) > 1 ? "s" : ""}</p></div>${pic(s.id + "-now", s.name)}</div>
+      ${p ? `<h2>${esc(p.n)}</h2><p class="when">${p.day ? esc(dow(p.day)) : esc(s.name)}</p>${p.photo ? `<figure>${pic(p.photo, p.n)}</figure>` : ""}<p>${esc(p.p)}</p><p class="acts"><a href="${esc(mapsUrl(p.at[1] + "," + p.at[0]))}" target="_blank" rel="noopener noreferrer">Directions</a><button class="all">Back to ${esc(s.name)}</button></p>`
+      : `<div class="lead"><div><h2>${esc(s.name)}</h2><p class="when">Stop ${cur + 1} of ${S.length}, ${esc(range(s.hotel.checkIn, s.hotel.checkOut))}, ${nights(s.hotel)} night${nights(s.hotel) > 1 ? "s" : ""}</p></div>${pic(s.id + "-now", s.name)}</div>
         ${hotel(s)}
         ${wipe(s)}
         <h3>What happened here</h3><div class="facts">${facts(s)}</div>
@@ -57,18 +69,18 @@ function startTrip(app) {
   }
   function enter(i, j = -1) {
     const fresh = !inside || i !== cur; inside = true; spot = j; cur = i; const s = S[i]; app.classList.add("inside");
-    s.maps.forEach(m => map.add(m)); back.hidden = false; cards.hidden = true; sheet.hidden = false; sheet.classList.remove("tall"); sheet.innerHTML = sheetHtml(s); sheet.scrollTop = 0; fill(sheet); drawPins();
+    s.maps.forEach(m => map.add(m)); back.hidden = false; cards.hidden = true; sheet.hidden = false; fillTray(s); drawPins();
     map.pad = pad();
     if (fresh) { const all = [s.at, ...s.spots.map(p => p.at)], xs = all.map(p => p[0]), ys = all.map(p => p[1]); map.fly({ box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], pad: pad() }); }
     else if (j >= 0) map.fly({ at: s.spots[j].at, z: s.z * .55, pad: pad() }, 700);
   }
-  // The turn between map and photos. Each side opens on the stop you were looking at on the other.
+  // The turn between map and itinerary. Each side opens on the stop you were looking at on the other.
   const legNow = () => { const mid = roll.scrollTop + roll.clientHeight * .4; return $$(".leg", roll).reduce((b, l, i) => l.offsetTop <= mid ? i : b, 0); };
   function view(name, keep) {
-    const ph = name === "photos"; if (ph === app.classList.contains("as-photos")) return;
-    if (ph && !keep) { const d = W.day && cur === W.stop && $(`[data-date="${W.day}"]`, roll), el = d || $$(".leg", roll)[cur]; roll.scrollTop = el.offsetTop - (d ? 70 : 0); }
+    const ph = name === "list"; if (ph === app.classList.contains("as-list")) { if (ph) roll.scrollTo({ top: 0, behavior: calm.matches ? "instant" : "smooth" }); else if (inside) leave(); return; }
+    if (ph && !keep) { const d = W.day && cur === W.stop && $(`[data-date="${W.day}"]`, roll), el = d || $$(".leg", roll)[cur]; roll.scrollTop = el.offsetTop - (d ? 20 : 0); }
     if (!ph && !keep) { const i = legNow(); if (inside) leave(); choose(i); toCard(i, false); }
-    app.classList.toggle("as-photos", ph); roll.inert = !ph; for (const b of $$(".turn button", app)) b.setAttribute("aria-pressed", b.dataset.view === name);
+    app.classList.toggle("as-list", ph); roll.inert = !ph; for (const b of $$(".tabs button", app)) b.setAttribute("aria-pressed", b.dataset.view === name);
   }
   function leave() { inside = false; spot = -1; app.classList.remove("inside"); back.hidden = true; cards.hidden = false; sheet.hidden = true; drawPins(); choose(cur, true); toCard(cur, false); }
   const toCard = (i, smooth) => { const c = cards.children[i]; cards.scrollTo({ left: c.offsetLeft - (cards.clientWidth - c.offsetWidth) / 2, behavior: smooth && !calm.matches ? "smooth" : "instant" }); };
@@ -80,16 +92,17 @@ function startTrip(app) {
   app.onclick = e => {
     const t = e.target, c = t.closest(".card"), p = t.closest(".pin"), v = t.closest("[data-view]"), h = t.closest("[data-stop]");
     if (v) { from = false; back.textContent = "Whole trip"; return view(v.dataset.view); }
-    if (h) { view("map", true); enter(+h.dataset.stop, h.dataset.j ? +h.dataset.j : -1); from = true; back.textContent = "Back to photos"; return; }
+    if (h) { view("map", true); enter(+h.dataset.stop, h.dataset.j ? +h.dataset.j : -1); from = true; back.textContent = "Back to itinerary"; return; }
     if (c) return enter(+c.dataset.i);
     if (p?.dataset.i) return enter(+p.dataset.i);
     if (p?.dataset.j) return enter(cur, +p.dataset.j);
-    if (t.closest(".all")) { spot = -1; sheet.innerHTML = sheetHtml(S[cur]); fill(sheet); drawPins(); return; }
-    if (t.closest(".grab")) return sheet.classList.toggle("tall");
-    if (t.closest(".back")) { const f = from; from = false; back.textContent = "Whole trip"; leave(); if (f) view("photos", true); }
+    if (t.closest(".all")) { spot = -1; fillTray(S[cur]); drawPins(); return; }
+    const y = sheet.scrollTop, m = mid() - PEEK, grab = t.closest(".grab");
+    if (!wide() && t.closest(".tray") && (grab || y < m / 2)) { zoomed = 1; return tray(y < m / 2 ? m : y < high() - 8 && sheet.scrollHeight > sheet.clientHeight + m + 8 ? high() : m, true); }
+    if (t.closest(".back")) { const f = from; from = false; back.textContent = "Whole trip"; leave(); if (f) view("list", true); }
   };
   app.oninput = e => { if (e.target.matches(".wipe input")) e.target.parentNode.style.setProperty("--x", e.target.value + "%"); };
   const esckey = e => { if (e.key === "Escape" && inside) leave(); }; addEventListener("keydown", esckey);
   map.jump({ ...WHOLE, pad: pad() }); drawPins(); choose(cur); requestAnimationFrame(() => toCard(cur, false));
-  if (new URLSearchParams(location.search).get("view") === "photos") view("photos");
+  if (new URLSearchParams(location.search).get("view") === "list") view("list");
 }

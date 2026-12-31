@@ -82,8 +82,8 @@ function fill(root) {
 // Mercator, 0 to 1 across the globe.
 const mx = lon => (lon + 180) / 360, my = lat => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
 class TripMap {
-  constructor(cv, { pad = {}, still = false, onmove = () => {}, line = "#fff", done = "#ffd84a" } = {}) {
-    Object.assign(this, { cv, pad, still, onmove, line, done, cx: mx(137.6), cy: my(35.8), k: 40000, layers: [], prog: 1, leg: -1 });
+  constructor(cv, { pad = {}, still = false, over = null, onmove = () => {}, onzoom = () => {}, line = "#fff", done = "#ffd84a" } = {}) {
+    Object.assign(this, { cv, pad, still, over, onmove, onzoom, line, done, cx: mx(137.6), cy: my(35.8), k: 40000, layers: [], prog: 1, leg: -1 });
     this.g = cv.getContext("2d");
     this.route = DATA.places.route.map(l => l.map(([a, b]) => [mx(a), my(b)]));
     this.ro = new ResizeObserver(() => { this.size(); this.view && this.jump(this.view); this.draw(); }); this.ro.observe(cv);
@@ -143,30 +143,58 @@ class TripMap {
     }
     g.globalAlpha = 1; g.lineJoin = g.lineCap = "round";
     const near = k > 700000 ? .55 : 1;
+    const arrows = [];
     this.route.forEach((r, i) => {
       const on = i <= this.leg, n = i === this.leg ? Math.max(2, Math.ceil(r.length * this.prog)) : r.length;
-      const line = m => { g.beginPath(); for (let j = 0; j < m; j++) { const [x, y] = this.at(r[j][0], r[j][1]); j ? g.lineTo(x, y) : g.moveTo(x, y); } };
+      // Keep to one side of the track, like traffic, so there and back stay two separate lines
+      const q = r.map(p => this.at(p[0], p[1])), side = k > 700000 ? 0 : 4, way = j => { const a = q[Math.max(0, j - 4)], b = q[Math.min(q.length - 1, j + 4)]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+      const o = q.map(([x, y], j) => { const a = way(j), s = side * Math.min(1, j / 3, (q.length - 1 - j) / 3); return [x - Math.sin(a) * s, y + Math.cos(a) * s]; });
+      const line = m => { g.beginPath(); for (let j = 0; j < m; j++) j ? g.lineTo(...o[j]) : g.moveTo(...o[j]); };
       g.globalAlpha = near;
       line(r.length); g.strokeStyle = "rgba(4,20,32,.55)"; g.lineWidth = 6; g.setLineDash([]); g.stroke();
       g.strokeStyle = this.line; g.lineWidth = 2.5; g.setLineDash([1, 6]); g.stroke(); g.setLineDash([]);
       if (on) { line(n); g.strokeStyle = this.done; g.lineWidth = 3.5; g.stroke(); }
+      arrows.push([o, on && this.prog === 1 || i < this.leg]);
     });
+    // Arrowheads show which way you travel. Long legs get more than one, very short ones none.
+    for (const [o, on] of arrows) {
+      let len = 0; const run = o.map((p, j) => len += j ? Math.hypot(p[0] - o[j - 1][0], p[1] - o[j - 1][1]) : 0); if (len < 44) continue;
+      const n = Math.max(1, Math.min(6, Math.round(len / 95)));
+      for (let i = 0; i < n; i++) {
+        const want = len * (i + .5) / n, j = run.findIndex(d => d >= want), [x, y] = o[j]; if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
+        const a = o[Math.max(0, j - 3)], b = o[Math.min(o.length - 1, j + 3)];
+        g.save(); g.translate(x, y); g.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); g.beginPath(); g.moveTo(9, 0); g.lineTo(-6, -7.5); g.lineTo(-3, 0); g.lineTo(-6, 7.5); g.closePath();
+        g.lineWidth = 4; g.strokeStyle = "rgba(4,20,32,.85)"; g.stroke(); g.fillStyle = on ? this.done : this.line; g.fill(); g.restore();
+      }
+    }
     g.globalAlpha = 1; this.onmove(this);
   }
+  // Drag, pinch, wheel and double tap. Pins sit above the canvas, so gestures that begin on one count too.
   touch() {
-    const P = new Map(); let gap = 0, c = this.cv; this.moved = false;
+    const P = new Map(), c = this.cv; let gap = 0, start = null, tap = null;
+    const spot = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const spread = () => { const [a, b] = [...P.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-    const zoom = (f, x, y) => { const k = Math.max(15000, Math.min(14e6, this.k * f)); f = k / this.k; x -= this.w / 2; y -= this.h / 2; this.cx += x / this.k * (1 - 1 / f); this.cy += y / this.k * (1 - 1 / f); this.k = k; };
-    c.addEventListener("pointerdown", e => { c.setPointerCapture(e.pointerId); this.id = null; this.moved = false; P.set(e.pointerId, [e.offsetX, e.offsetY]); if (P.size === 2) gap = spread(); });
-    c.addEventListener("pointermove", e => {
-      const o = P.get(e.pointerId); if (!o) return; const n = [e.offsetX, e.offsetY], s = P.size;
-      if (Math.hypot(n[0] - o[0], n[1] - o[1]) > 1) this.moved = true;
+    const zoom = (f, x, y) => { const k = Math.max(15000, Math.min(14e6, this.k * f)); f = k / this.k; x -= this.w / 2; y -= this.h / 2; this.cx += x / this.k * (1 - 1 / f); this.cy += y / this.k * (1 - 1 / f); this.k = k; this.onzoom(f); };
+    const step = (x, y) => { const id = this.id = {}, t0 = performance.now(); let was = 0; const go = n => { if (this.id !== id) return; const t = Math.min(1, (n - t0) / 260), e = 1 - (1 - t) ** 3; zoom(2 ** (e - was), x, y); was = e; this.draw(); if (t < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); };
+    const down = e => { if (e.button) return; this.id = null; P.set(e.pointerId, spot(e)); start = P.size === 1 ? spot(e) : null; if (P.size === 2) gap = spread(); if (e.target === c) c.setPointerCapture(e.pointerId); };
+    const move = e => {
+      const o = P.get(e.pointerId); if (!o) return; const n = spot(e), s = P.size;
+      if (start && Math.hypot(n[0] - start[0], n[1] - start[1]) < 6) return;
+      if (start) { start = null; if (e.target !== c) c.setPointerCapture(e.pointerId); }
       this.cx -= (n[0] - o[0]) / s / this.k; this.cy -= (n[1] - o[1]) / s / this.k; P.set(e.pointerId, n);
       if (s === 2) { const q = spread(), [a, b] = [...P.values()]; zoom(q / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gap = q; }
       this.draw();
-    });
-    const up = e => { P.delete(e.pointerId); if (P.size === 2) gap = spread(); }; c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
-    c.addEventListener("wheel", e => { e.preventDefault(); this.id = null; zoom(Math.exp(-e.deltaY * .002), e.offsetX, e.offsetY); this.draw(); }, { passive: false });
+    };
+    const up = e => {
+      if (!P.delete(e.pointerId)) return; if (P.size === 2) gap = spread();
+      if (e.type !== "pointerup" || !start || e.target !== c) return void (tap = null);
+      const n = spot(e); if (tap && e.timeStamp - tap.t < 320 && Math.hypot(n[0] - tap.at[0], n[1] - tap.at[1]) < 30) { tap = null; step(...n); } else tap = { t: e.timeStamp, at: n };
+    };
+    const wheel = e => { e.preventDefault(); this.id = null; zoom(Math.exp(-e.deltaY * .002), ...spot(e)); this.draw(); };
+    for (const el of [c, this.over].filter(Boolean)) {
+      el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+      el.addEventListener("wheel", wheel, { passive: false });
+    }
   }
   end() { this.id = this.tr = null; this.ro.disconnect(); }
 }
