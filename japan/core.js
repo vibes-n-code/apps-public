@@ -31,14 +31,14 @@ function when() {
   const t = today(), { start, end } = DATA.trip, n = Math.round((date(start) - date(t)) / 864e5);
   if (t < start) return { n, label: n === 1 ? "day to go" : "days to go", stop: 0, before: true };
   const i = DATA.stops.findIndex(s => s.days.some(d => d.date === t));
-  if (t <= end) return { n: 1 - n, label: "day " + (1 - n), stop: Math.max(0, i), day: t };
+  if (t <= (DATA.trip.homeBy || end)) return { n: 1 - n, label: "day " + (1 - n), stop: i < 0 ? DATA.stops.length - 1 : i, day: t };
   return { n: 0, label: "Home again", stop: 0, after: true };
 }
 const mapsUrl = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 const TAG = { todo: "to book", maybe: "maybe" };
 const tag = s => TAG[s] ? ` <span class="tag ${s}">${TAG[s]}</span>` : "";
 const plan = (d, between = "") => `<section class="day${d.date === today() ? " is-today" : ""}"><h4>${d.date === today() ? "Today, " : ""}${esc(dow(d.date))}<span>${esc(d.title)}</span></h4>${between}
-  <ul>${d.items.map(i => `<li>${i.time ? `<b>${esc(i.time)}</b> ` : ""}${esc(i.t)}${tag(i.status)}</li>`).join("")}</ul></section>`;
+  <ul>${d.items.map(i => `<li>${i.time ? `<b>${esc(i.time)}</b> ` : ""}${esc(i.t)}${tag(i.status)}</li>`).join("")}${d.sleep ? `<li><b>Night</b> ${esc(d.sleep)}</li>` : ""}</ul></section>`;
 // What you need at the front desk. The first three rows and anything still missing always show; the rest folds away.
 const infoRow = r => `<div class="${r.need ? "need" : ""}"><dt>${esc(r.k)}</dt><dd>${r.tel ? `<a href="tel:${esc(r.tel)}">${esc(r.v)}</a>` : r.mail ? `<a href="mailto:${esc(r.mail)}">${esc(r.v)}</a>` : `<span>${esc(r.v)}</span>`}${r.copy ? `<button class="copy" data-copy="${esc(r.v)}" aria-label="Copy ${esc(r.k)}">Copy</button>` : ""}</dd></div>`;
 function info(s) {
@@ -53,12 +53,12 @@ async function copy(b) {
 }
 const facts = s => s.history.map(([h, p]) => `<div class="fact"><h4>${esc(h)}</h4><p>${esc(p)}</p></div>`).join("");
 
-// Hides a place name where it would sit on top of another. The first ones win.
-// Dots count as obstacles too: a label under a dot can't be read.
-function unclutter(els, dots = []) {
+// Hides a place name where it would sit on top of another. The first ones win, and the hotel always shows.
+// Pictures count as obstacles too: a label under one can't be read.
+function unclutter(els, solid = []) {
   const kept = [], hit = (a, b) => a.left < b.right + 2 && b.left < a.right + 2 && a.top < b.bottom && b.top < a.bottom;
-  const boxes = els.map(e => e.getBoundingClientRect()), pts = dots.map(d => { const [x, y] = [d.getBoundingClientRect().left, d.getBoundingClientRect().top]; return { d, b: { left: x - 5, right: x + 5, top: y - 5, bottom: y + 5 } }; });
-  els.forEach((e, i) => { const ok = !kept.some(k => hit(k, boxes[i])) && !pts.some(p => !p.d.contains(e) && hit(p.b, boxes[i])); if (ok) kept.push(boxes[i]); e.style.opacity = ok ? "" : 0; });
+  const boxes = els.map(e => e.getBoundingClientRect()), pts = solid.map(d => ({ d, b: d.getBoundingClientRect() }));
+  els.forEach((e, i) => { const ok = e.parentNode.classList.contains("home") || !kept.some(k => hit(k, boxes[i])) && !pts.some(p => p.d.parentNode !== e.parentNode && hit(p.b, boxes[i])); if (ok) kept.push(boxes[i]); e.style.opacity = ok ? "" : 0; });
 }
 
 // ---- Pictures ----
@@ -84,7 +84,8 @@ async function grab(path) {
 async function stock() {
   const P = DATA.places, names = new Set(Object.keys(P.maps).map(m => "maps/" + m));
   for (const s of P.stops) { names.add("photos/" + s.id + "-now"); if (s.then) { names.add("photos/" + s.id + "-then"); if (s.then.match) names.add("photos/" + s.then.match); } for (const p of s.spots) if (p.photo) names.add("photos/" + p.photo); }
-  for (const n of names) try { await grab(n + ".webp"); } catch { return; }
+  // A missing file is skipped. No signal ends it, and it starts again when the signal is back.
+  for (const n of names) try { await grab(n + ".webp"); } catch (e) { if (!/^\d+$/.test(e.message)) return; }
 }
 const pic = (key, alt = "", cls = "") => `<img class="${cls}" data-pic="${esc(key || "")}" alt="${esc(alt)}">`;
 // Who made each picture, folded away at the end of a page
@@ -92,9 +93,11 @@ const credits = () => `<details class="credits"><summary>Picture and map credits
 function fill(root) {
   for (const im of $$("img[data-pic]", root)) {
     const k = im.dataset.pic; im.removeAttribute("data-pic");
-    if (k) file("photos/" + k + ".webp").then(u => { im.src = u; im.classList.add("in"); }).catch(() => im.classList.add("none"));
+    if (k) file("photos/" + k + ".webp").then(u => { im.src = u; im.classList.add("in"); }).catch(() => { im.classList.add("none"); im.dataset.miss = k; });
   }
 }
+// Another try for pictures that failed to load
+function refill() { for (const im of $$("img[data-miss]")) { im.dataset.pic = im.dataset.miss; im.removeAttribute("data-miss"); im.classList.remove("none"); } fill(document); }
 
 // ---- Map ----
 // A small canvas map: one relief map of Japan with detailed local maps laid on top. World units are
@@ -102,7 +105,7 @@ function fill(root) {
 const mx = lon => (lon + 180) / 360, my = lat => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
 class TripMap {
   constructor(cv, { pad = {}, still = false, over = null, onmove = () => {}, onzoom = () => {}, line = "#fff", done = "#ffd84a" } = {}) {
-    Object.assign(this, { cv, pad, still, over, onmove, onzoom, line, done, cx: mx(137.6), cy: my(35.8), k: 40000, layers: [], prog: 1, leg: -1 });
+    Object.assign(this, { cv, pad, still, over, onmove, onzoom, line, done, cx: mx(137.6), cy: my(35.8), k: 40000, layers: [], lost: new Set(), prog: 1, leg: -1 });
     this.g = cv.getContext("2d");
     this.route = DATA.places.route.map(l => l.map(([a, b]) => [mx(a), my(b)]));
     this.ro = new ResizeObserver(() => { this.size(); this.view && this.jump(this.view); this.draw(); }); this.ro.observe(cv);
@@ -114,8 +117,9 @@ class TripMap {
     if (this.layers.some(l => l.name === name)) return;
     const b = DATA.places.maps[name], l = { name, x: mx(b[0]), y: my(b[3]), w: mx(b[2]) - mx(b[0]), h: my(b[1]) - my(b[3]), im: new Image(), t0: 0 };
     this.layers.push(l); this.layers.sort((a, b) => b.w - a.w);
-    file("maps/" + name + ".webp").then(u => { l.im.onload = () => { l.t0 = performance.now(); l.ok = true; this.loop(); }; l.im.src = u; }).catch(() => {});
+    file("maps/" + name + ".webp").then(u => { l.im.onload = () => { l.t0 = performance.now(); l.ok = true; this.loop(); }; l.im.src = u; }).catch(() => { this.layers = this.layers.filter(x => x !== l); this.lost.add(name); });
   }
+  retry() { const again = [...this.lost]; this.lost.clear(); again.forEach(n => this.add(n)); }
   // A view is {at: [lon, lat], z: degrees of longitude across} or {box: [w, s, e, n]}
   frame(v) {
     const p = { t: 0, r: 0, b: 0, l: 0, ...(v.pad || this.pad) }, W = this.w - p.l - p.r, H = this.h - p.t - p.b;
@@ -197,11 +201,11 @@ class TripMap {
     const zoom = (f, x, y) => { const k = Math.max(15000, Math.min(14e6, this.k * f)); f = k / this.k; x -= this.w / 2; y -= this.h / 2; this.cx += x / this.k * (1 - 1 / f); this.cy += y / this.k * (1 - 1 / f); this.k = k; this.onzoom(f); };
     const step = (x, y) => { const id = this.id = {}, t0 = performance.now(); let was = 0; const go = n => { if (this.id !== id) return; const t = Math.min(1, (n - t0) / 260), e = 1 - (1 - t) ** 3; zoom(2 ** (e - was), x, y); was = e; this.draw(); if (t < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); };
     const clear = e => !e.target.closest(".tray"), bare = e => e.target === c || e.target.classList.contains("gap");
-    const down = e => { if (e.button || !clear(e)) return; this.id = null; this.dragged = P.size > 0; P.set(e.pointerId, spot(e)); start = P.size === 1 ? spot(e) : null; if (P.size === 2) gap = spread(); if (e.target === c) c.setPointerCapture(e.pointerId); };
+    const down = e => { if (e.button || !clear(e)) return; if (P.size) this.id = null; this.dragged = P.size > 0; P.set(e.pointerId, spot(e)); start = P.size === 1 ? spot(e) : null; if (P.size === 2) gap = spread(); if (e.target === c) c.setPointerCapture(e.pointerId); };
     const move = e => {
       const o = P.get(e.pointerId); if (!o) return; const n = spot(e), s = P.size;
       if (start && Math.hypot(n[0] - start[0], n[1] - start[1]) < 10) return;
-      if (start) { start = null; this.dragged = true; if (e.target !== c) c.setPointerCapture(e.pointerId); }
+      if (start) { start = null; this.id = null; this.dragged = true; if (e.target !== c) c.setPointerCapture(e.pointerId); }
       this.cx -= (n[0] - o[0]) / s / this.k; this.cy -= (n[1] - o[1]) / s / this.k; P.set(e.pointerId, n);
       if (s === 2) { const q = spread(), [a, b] = [...P.values()]; zoom(q / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gap = q; }
       this.draw();
