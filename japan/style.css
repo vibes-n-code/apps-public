@@ -37,19 +37,21 @@ h1,h2,h3,h4,p,figure,ul{margin:0}ul{padding:0;list-style:none}
 .pin.home{z-index:2;pointer-events:none}.pin.home:before{content:"";position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50% 50% 50% 0;rotate:-45deg;translate:0 -11px;background:#d4502a;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,15,28,.4)}
 .pin.home span{position:absolute;top:4px;left:-60px;width:120px;color:#a8341a}
 .cards{position:absolute;inset:auto 0 calc(24px + var(--nav));display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 14vw;scrollbar-width:none}.cards[hidden]{display:none}
-.card{position:relative;flex:0 0 min(72vw,330px);height:172px;border-radius:18px;overflow:hidden;scroll-snap-align:center;box-shadow:0 8px 26px rgba(0,15,28,.45)}
-.card .t{position:absolute;inset:auto 0 0;padding:44px 16px 13px;color:#fff;background:linear-gradient(transparent,rgba(3,17,27,.88))}.card b{display:block;font-size:25px;font-weight:900;line-height:1.1}.card small{font-size:13.5px}
+.card{position:relative;flex:0 0 min(72vw,330px);height:172px;border-radius:18px;overflow:hidden;background:#0a2a3e;scroll-snap-align:center;box-shadow:0 8px 26px rgba(0,15,28,.45)}
+/* Shades run 2px past the photo. Ending at its edge leaves a bright hairline in Safari. */
+.card .t{position:absolute;inset:auto -2px -2px;padding:44px 18px 15px;color:#fff;background:linear-gradient(transparent,rgba(3,17,27,.88))}.card b{display:block;font-size:25px;font-weight:900;line-height:1.1}.card small{font-size:13.5px}
 .look-map .credit{position:absolute;left:0;right:0;bottom:calc(5px + var(--nav));text-align:center;color:#e4e4e4;opacity:.8;text-shadow:0 0 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.75);font-size:10px;pointer-events:none}
-.sheet{position:absolute;z-index:5;inset:calc(66px + env(safe-area-inset-top)) 0 var(--nav);overflow-y:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;pointer-events:none;scrollbar-width:none;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+.sheet{position:absolute;z-index:5;inset:calc(66px + env(safe-area-inset-top)) 0 var(--nav);overflow-y:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;scrollbar-width:none;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
 .sheet[hidden]{display:none}@keyframes rise{from{transform:translateY(50%)}}
-.gap{height:calc(100% - 112px)}
-.tray{position:relative;min-height:var(--mid);background:#fff;border-radius:22px 22px 0 0;padding:0 18px 24px;pointer-events:auto;box-shadow:0 0 26px rgba(0,15,28,.35),0 400px 0 #fff}
+/* The clear part passes touches to the map in code. Turning touches off here stops iPhones from scrolling the tray. */
+.gap{height:calc(100% - 112px);touch-action:none}
+.tray{position:relative;min-height:var(--mid);background:#fff;border-radius:22px 22px 0 0;padding:0 18px 24px;box-shadow:0 0 26px rgba(0,15,28,.35),0 400px 0 #fff}
 .grab{position:sticky;top:0;z-index:2;display:block;width:calc(100% + 36px);margin:0 -18px;height:26px;border-radius:22px 22px 0 0;background:linear-gradient(#fff 70%,rgba(255,255,255,0))}.grab:before{content:"";position:absolute;left:50%;top:9px;width:44px;height:5px;border-radius:3px;background:#b9c5cb;translate:-50%}
 .sheet h2{font-size:32px;font-weight:900;line-height:1.05}.sheet .when{font-weight:700;color:var(--muted);margin-top:3px}
 .sheet figure{height:190px;margin:12px -18px 12px;overflow:hidden}.lead{display:grid;grid-template-columns:1fr 128px;gap:14px;align-items:center;margin-bottom:12px}.lead img{height:88px;border-radius:14px}
 .sheet h3{font-size:22px;font-weight:900;margin:24px 0 10px}.stay{padding:12px 14px;border-radius:14px;background:#e6f0f3}.date>.stay{margin:16px 18px 0}
 .sheet .facts{display:grid;gap:16px}.sheet .day{margin-top:14px}.acts{display:flex;gap:8px;margin-top:14px}.acts button{background:#e6f0f3;color:#10212c}
-@media(min-width:861px){.sheet{inset:0 auto var(--nav) 0;width:420px;border-radius:0;pointer-events:auto;background:#fff}.gap,.grab{display:none}.tray{border-radius:0;box-shadow:none;padding-top:24px}.look-map.inside header{padding-left:420px}.cards{padding-inline:calc(50vw - 165px)}}
+@media(min-width:861px){.sheet{inset:0 auto var(--nav) 0;width:420px;border-radius:0;background:#fff}.gap,.grab{display:none}.tray{border-radius:0;box-shadow:none;padding-top:24px}.look-map.inside header{padding-left:420px}.cards{padding-inline:calc(50vw - 165px)}}
 
 /* The order of the stops, the same number everywhere */
 .no{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#10212c;color:#fff;border:2px solid #fff;font-size:15px;font-weight:900;font-style:normal;line-height:1}
@@ -69,13 +71,13 @@ h1,h2,h3,h4,p,figure,ul{margin:0}ul{padding:0;list-style:none}
 .list.open{visibility:visible;translate:0;transition-delay:0s}
 .leg{padding-bottom:26px}
 .hero{position:relative;display:block;width:100%;height:min(44svh,440px);overflow:hidden;color:#fff}
-.hero .t{position:absolute;inset:auto 0 0;padding:80px 18px 16px;background:linear-gradient(transparent,rgba(3,14,22,.86))}
+.hero .t{position:absolute;inset:auto -2px -2px;padding:80px 20px 18px;background:linear-gradient(transparent,rgba(3,14,22,.86))}
 .hero b{display:block;font-size:clamp(44px,13.5vw,84px);font-weight:900;line-height:.98}.hero small{display:block;margin-top:8px;font-size:16px;font-weight:700}
 .hero i{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;padding:0 16px;border-radius:12px;background:#fff;color:#10212c;font-style:normal;font-weight:700}
 .date{max-width:900px;margin:auto}.date .day{padding:20px 18px 6px}.date .shots{margin:10px -18px 8px}.date .day h4{display:block;font-size:15px;color:var(--c)}.date .day h4 span{display:block;font-size:25px;font-weight:900;line-height:1.15;color:var(--ink);margin:1px 0 6px}
 .shots{display:grid;gap:3px;grid-template-columns:1fr 1fr}.shots button{position:relative;height:150px;overflow:hidden;color:#fff}
 .shots.n1 button,.shots.n3 button:first-child{grid-column:1/-1;height:200px}
-.shots b{position:absolute;inset:auto 0 0;padding:34px 12px 10px;font-size:17px;line-height:1.15;background:linear-gradient(transparent,rgba(3,14,22,.8))}
+.shots b{position:absolute;inset:auto -2px -2px;padding:34px 14px 12px;font-size:17px;line-height:1.15;background:linear-gradient(transparent,rgba(3,14,22,.8))}
 .end{padding:0 18px 24px}
 
 /* Then and now, inside a place */
@@ -115,7 +117,9 @@ img.none,img[data-pic=""]{opacity:0}
 .acts .quiet{background:#e6f0f3;color:#10212c}
 /* The countdown is a slim pale lemon ticket, so it doesn't read as a third line of the title */
 .look-map header .count{display:inline-flex;align-items:center;margin-top:10px;border-radius:5px;background:#fff0b0;color:#10212c;font-size:13px;line-height:1;text-shadow:none;box-shadow:0 1px 6px rgba(6,32,48,.3)}
-.look-map header .count b{padding:5px 8px;border-right:1.5px dashed rgba(16,33,44,.45);font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+.look-map header .count b{position:relative;padding:5px 9px 5px 8px;font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+/* Drawn as a pattern, since Safari breaks up a dashed border on one side */
+.look-map header .count b:after{content:"";position:absolute;right:0;top:3px;bottom:3px;width:1px;background:repeating-linear-gradient(rgba(16,33,44,.55) 0 2px,transparent 2px 4px)}
 .look-map header .count span{display:inline-block;padding:6px 9px}
 .look-map header .count span::first-letter{text-transform:uppercase}
 .look-map header .count b+span::first-letter{text-transform:none}
