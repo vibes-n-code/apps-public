@@ -120,6 +120,13 @@ class TripMap {
     file("maps/" + name + ".webp").then(u => { l.im.onload = () => { l.t0 = performance.now(); l.ok = true; this.loop(); }; l.im.src = u; }).catch(() => { this.layers = this.layers.filter(x => x !== l); this.lost.add(name); });
   }
   retry() { const again = [...this.lost]; this.lost.clear(); again.forEach(n => this.add(n)); }
+  // Loads each finer map as it comes into view and grows large enough to show
+  want() {
+    for (const [n, b] of Object.entries(DATA.places.maps)) {
+      if (this.lost.has(n) || this.layers.some(l => l.name === n) || (b[2] - b[0]) / 360 * this.k < this.w * .35) continue;
+      const [x, y] = this.xy([b[0], b[3]]), [X, Y] = this.xy([b[2], b[1]]); if (x < this.w && y < this.h && X > 0 && Y > 0) this.add(n);
+    }
+  }
   // A view is {at: [lon, lat], z: degrees of longitude across} or {box: [w, s, e, n]}
   frame(v) {
     const p = { t: 0, r: 0, b: 0, l: 0, ...(v.pad || this.pad) }, W = this.w - p.l - p.r, H = this.h - p.t - p.b;
@@ -158,6 +165,7 @@ class TripMap {
   draw() {
     const { g, d, w, h, k } = this; if (!w) return;
     g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.fillStyle = "#0a2a3e"; g.fillRect(0, 0, w, h);
+    this.want();
     for (const l of this.layers) {
       if (!l.ok) continue;
       const [x, y] = this.at(l.x, l.y), W = l.w * k, H = l.h * k; if (x > w || y > h || x + W < 0 || y + H < 0) continue;
