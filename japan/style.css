@@ -128,7 +128,7 @@ img.none,img[data-pic=""]{opacity:0}
 .tips{max-width:900px;margin:0 auto 10px}.tips h3{font-size:22px;font-weight:900;margin-bottom:6px}.tips .more p{padding:0 0 12px}
 .keys{display:flex;justify-content:center;gap:10px;padding:4px 18px 20px}.keys button{min-height:44px;padding:0 14px;font-size:14px;font-weight:700;color:var(--link)}
 .wait{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:#0a2a3e;color:#fff}.wait button{min-height:44px;padding:0 20px;border-radius:10px;background:#fff;color:#10212c;font-weight:700}
-.look-map .back{display:inline-flex;align-items:center;gap:6px;padding-left:11px}.look-map .back[hidden]{display:none}.look-map .back:before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;rotate:45deg}
+.look-map .back{display:inline-flex;align-items:center;gap:6px;padding-left:11px}.look-map .back[hidden]{display:none}.look-map .back:before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;rotate:45deg}.look-map .fit{padding-left:12px}.look-map .fit:before{content:none}
 .wipe img{pointer-events:none}.sheet h2:focus{outline:0}
 /* A phone on its side: smaller cards leave room for the map */
 @media(max-height:500px){.card{height:96px}.card .no{left:auto;right:12px}.look-map .credit{display:none}.cards{padding-bottom:18px}}
