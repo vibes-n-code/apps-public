@@ -102,6 +102,8 @@ function refill() { for (const im of $$("img[data-miss]")) { im.dataset.pic = im
 // ---- Map ----
 // A small canvas map: one relief map of Japan with detailed local maps laid on top. World units are
 // Mercator, 0 to 1 across the globe.
+// All of Japan, and how far past it the map can be dragged
+const JAPAN = [122.5, 24, 146.5, 45.7], REACH = [121, 22, 148.5, 47], CLEAR = { t: 120, b: 282, l: 6, r: 6 };
 const mx = lon => (lon + 180) / 360, my = lat => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2;
 class TripMap {
   constructor(cv, { pad = {}, still = false, over = null, onmove = () => {}, onzoom = () => {}, line = "#fff", done = "#ffd84a" } = {}) {
@@ -120,6 +122,18 @@ class TripMap {
     file("maps/" + name + ".webp").then(u => { l.im.onload = () => { l.t0 = performance.now(); l.ok = true; this.loop(); }; l.im.src = u; }).catch(() => { this.layers = this.layers.filter(x => x !== l); this.lost.add(name); });
   }
   retry() { const again = [...this.lost]; this.lost.clear(); again.forEach(n => this.add(n)); }
+  // Keeps the picture edge to edge: no farther out than all of Japan, and no farther to the side than the seas around it
+  least() {
+    const all = Object.values(DATA.places.maps), m = all.reduce((a, b) => b[2] - b[0] > a[2] - a[0] ? b : a); this.edge = [mx(m[0]), my(m[3]), mx(m[2]), my(m[1])];
+    const [x, y, X, Y] = this.edge, [a, b, c, d] = JAPAN;
+    return Math.max(this.w / (X - x), this.h / (Y - y), Math.min((this.w - CLEAR.l - CLEAR.r) / (mx(c) - mx(a)), Math.max(1, this.h - CLEAR.t - CLEAR.b) / (my(b) - my(d))));
+  }
+  limit() {
+    this.k = Math.max(this.k, this.least());
+    const hold = (c, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, c)), k = this.k, W = this.w / 2, H = this.h / 2, [x, y, X, Y] = this.edge, [a, b, c, d] = REACH;
+    this.cx = hold(hold(this.cx, mx(a) + (W - CLEAR.l) / k, mx(c) - (W - CLEAR.r) / k), x + W / k, X - W / k);
+    this.cy = hold(hold(this.cy, my(d) + (H - CLEAR.t) / k, my(b) - (H - CLEAR.b) / k), y + H / k, Y - H / k);
+  }
   // Loads each finer map as it comes into view and grows large enough to show
   want() {
     for (const [n, b] of Object.entries(DATA.places.maps)) {
@@ -163,13 +177,13 @@ class TripMap {
     const step = n => { if (this.tr !== id) return; this.prog = Math.min(1, (n - t0) / 900); this.draw(); if (this.prog < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
   }
   draw() {
-    const { g, d, w, h, k } = this; if (!w) return;
+    if (!this.w) return; this.limit(); const { g, d, w, h, k } = this;
     g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.fillStyle = "#0a2a3e"; g.fillRect(0, 0, w, h);
     this.want();
     for (const l of this.layers) {
       if (!l.ok) continue;
       const [x, y] = this.at(l.x, l.y), W = l.w * k, H = l.h * k; if (x > w || y > h || x + W < 0 || y + H < 0) continue;
-      const base = l.name === "japan", a = base ? 1 : Math.max(0, Math.min(1, (W - w * .35) / (w * .55)));
+      const base = l === this.layers[0], a = base ? 1 : Math.max(0, Math.min(1, (W - w * .35) / (w * .55)));
       g.globalAlpha = a * (calm.matches ? 1 : Math.min(1, (performance.now() - l.t0) / 350)); g.imageSmoothingQuality = "high"; if (a) g.drawImage(l.im, x, y, W, H);
     }
     g.globalAlpha = 1; g.lineJoin = g.lineCap = "round";
@@ -206,7 +220,7 @@ class TripMap {
     const P = new Map(), c = this.cv; let gap = 0, start = null, tap = null;
     const spot = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     const spread = () => { const [a, b] = [...P.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-    const zoom = (f, x, y) => { const k = Math.max(15000, Math.min(14e6, this.k * f)); f = k / this.k; x -= this.w / 2; y -= this.h / 2; this.cx += x / this.k * (1 - 1 / f); this.cy += y / this.k * (1 - 1 / f); this.k = k; this.onzoom(f); };
+    const zoom = (f, x, y) => { const k = Math.max(this.least(), Math.min(14e6, this.k * f)); f = k / this.k; x -= this.w / 2; y -= this.h / 2; this.cx += x / this.k * (1 - 1 / f); this.cy += y / this.k * (1 - 1 / f); this.k = k; this.onzoom(f); };
     const step = (x, y) => { const id = this.id = {}, t0 = performance.now(); let was = 0; const go = n => { if (this.id !== id) return; const t = Math.min(1, (n - t0) / 260), e = 1 - (1 - t) ** 3; zoom(2 ** (e - was), x, y); was = e; this.draw(); if (t < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); };
     const clear = e => !e.target.closest(".tray"), bare = e => e.target === c || e.target.classList.contains("gap");
     const down = e => { if (e.button || !clear(e)) return; if (P.size) this.id = null; this.dragged = P.size > 0; P.set(e.pointerId, spot(e)); start = P.size === 1 ? spot(e) : null; if (P.size === 2) gap = spread(); if (e.target === c) c.setPointerCapture(e.pointerId); };

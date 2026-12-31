@@ -47,7 +47,6 @@ function startTrip(app) {
   // White behind the tray, always a little shorter than it, so the map can't show below when it bounces at the end
   const back2 = () => sheet.style.setProperty("--fill", Math.max(0, Math.min(PEEK + Math.max(0, sheet.scrollTop), sheet.clientHeight) - 30) + "px");
   sheet.addEventListener("scroll", back2, { passive: true });
-  map.add("japan");
   function place(m) {
     m ||= map;
     for (const p of pins.children) { const [x, y] = m.xy(JSON.parse(p.dataset.at)); p.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; p.style.visibility = x < -80 || y < -80 || x > m.w + 80 || y > m.h + 80 ? "hidden" : ""; }
