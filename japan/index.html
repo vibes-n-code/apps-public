@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Japan 2027">
+<meta name="theme-color" content="#f7f3ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12141c" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Japan 2027</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../common/lock.css">
+</head>
+<body>
+<section id="lock" hidden></section>
+<main class="wrap">
+  <section class="view on" id="v-home"></section>
+  <section class="view" id="v-days"></section>
+  <section class="view" id="v-stays"></section>
+  <section class="view" id="v-eat"></section>
+  <section class="view" id="v-todo"></section>
+  <section class="view" id="v-tips"></section>
+  <div class="status" id="status"></div>
+</main>
+
+<nav class="tabs" aria-label="Sections">
+  <div class="inner">
+    <button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V9M19 20V9M2 7c4 1.2 16 1.2 20 0M4 11h16M10 11v9M14 11v9"/></svg>Trip</button>
+    <button data-v="days"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Days</button>
+    <button data-v="stays"><svg viewBox="0 0 24 24"><path d="M3 19V9l9-5 9 5v10M3 19h18M9 19v-6h6v6"/></svg>Stays</button>
+    <button data-v="eat"><svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 1.5-2.5 4-2.5 7h3V21M16.5 3v7"/></svg>Eat</button>
+    <button data-v="todo"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>To-do</button>
+    <button data-v="tips"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg>Tips</button>
+  </div>
+</nav>
+
+<script src="../common/store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

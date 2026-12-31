@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Surf City">
+<meta name="theme-color" content="#f2f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1822" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Surf City Training</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../common/lock.css">
+</head>
+<body>
+<section id="lock" hidden></section>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <h1>Surf City<br>Marathon</h1>
+      <div class="sub" id="race-sub">&nbsp;</div>
+    </div>
+    <div class="count"><div class="big num" id="days">—</div><div class="lbl">days to go</div></div>
+  </header>
+  <div class="goal-row"><div class="goals" id="goals"></div><button type="button" class="refresh" id="refresh" aria-label="Refresh"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6"/><path d="M16.5 3.5v3.6h-3.6"/></svg><span id="synced">Refresh</span></button></div>
+
+  <section class="stats" aria-label="Progress">
+    <div class="stat"><div class="v num" id="s-miles">0</div><div class="k">Miles logged</div></div>
+    <div class="stat"><div class="v num" id="s-week">0</div><div class="k">This week</div></div>
+    <div class="stat"><div class="v num" id="s-runs">0</div><div class="k">Runs done</div></div>
+  </section>
+
+  <section class="card today" id="today" aria-live="polite"></section>
+
+  <div id="guide" style="display:contents"></div>
+
+  <section class="card chart">
+    <h2>Weekly mileage</h2>
+    <div class="legend"><span><i style="background:var(--sea-soft)"></i>Planned</span><span><i style="background:var(--sea)"></i>Done</span><span class="tap-hint">Tap a bar to open that week</span></div>
+    <div class="chart-cap" id="chart-cap"></div>
+    <div class="bars" id="bars"></div>
+    <div class="xlabels" id="xlabels"></div>
+  </section>
+
+  <section id="weeks" style="display:flex;flex-direction:column;gap:10px"></section>
+
+  <section class="card paces">
+    <h2>Paces</h2>
+    <div id="pace-rows"></div>
+    <p class="foot" id="pace-note"></p>
+  </section>
+
+  <section class="card backup">
+    <h2>Backup</h2>
+    <p class="foot" style="margin:4px 0 10px">Your progress is saved in your private repository. You can also export a copy.</p>
+    <div class="backup-row">
+      <button class="btn ghost" id="export">Export backup</button>
+      <label class="btn ghost" for="import-file">Import backup</label>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+    </div>
+    <button type="button" class="link" id="keyb" style="margin:10px 0 0;padding-left:0">Key settings</button>
+  </section>
+  <div class="status" id="status">Loading your progress…</div>
+</div>
+
+<div class="modal" id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="sheet">
+    <h3 id="confirm-title">Uncheck this run?</h3>
+    <p id="confirm-text"></p>
+    <div class="sheet-btns"><button type="button" class="btn ghost" id="confirm-no">Keep it</button><button type="button" class="btn" id="confirm-yes">Uncheck</button></div>
+  </div>
+</div>
+<script src="../common/store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

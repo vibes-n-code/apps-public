@@ -1,0 +1,17 @@
+/* The unlock screen. Colors come from each app's own variables. */
+.lock { max-width: 440px; margin: 0 auto; padding: calc(40px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom)); }
+.lock[hidden], body.locked > :not(.lock) { display: none !important; }
+.lock h2 { font-size: 28px; line-height: 1.15; margin: 0 0 8px; }
+.lock p { margin: 0 0 18px; color: var(--muted); }
+.lock p b { color: var(--ink); }
+.lock a { color: var(--link); }
+.lock label { display: block; font-size: 13px; font-weight: 600; }
+.lock input { display: block; width: 100%; margin: 6px 0 12px; padding: 12px; font: inherit; font-size: 16px; font-weight: 400; color: var(--ink); background: var(--surface); border: 1px solid var(--muted); border-radius: 10px; }
+.lock form { margin-bottom: 22px; }
+.lock .lock-err { color: var(--ink); font-weight: 600; margin-bottom: 12px; }
+.lock button { font: inherit; font-weight: 600; min-height: 44px; cursor: pointer; border: 0; border-radius: 10px; }
+.lock-go { padding: 0 22px; background: var(--link); color: var(--bg); }
+.lock-go:disabled { opacity: .6; }
+.lock-txt { padding: 0 10px; background: none; color: var(--link); text-align: left; }
+.lock-rm { padding: 0; }
+.lock :is(input, button, a):focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
