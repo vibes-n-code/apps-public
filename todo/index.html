@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="To-do">
+<meta name="theme-color" content="#ffd02e" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#40350a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>To-do</title>
+</head>
+<body>
+<header><div class="in">
+  <h1><button type="button" id="sw" aria-expanded="false" aria-controls="menu" aria-describedby="swd" disabled><span id="ttl">To-do</span><svg id="chev" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 9l6 6 6-6"/></svg></button></h1><span id="swd" hidden>Switch lists</span>
+  <p id="sum">Loading your list</p>
+  <div id="menu" role="group" aria-label="Lists" hidden></div>
+  <form id="add" autocomplete="off" hidden>
+    <input id="new" maxlength="300" enterkeyhint="done" aria-label="New item">
+    <button class="go" id="addb" disabled>Add</button>
+  </form>
+  <div class="chips" id="when" hidden>
+    <button type="button" data-d="0"><b>Today</b></button><button type="button" data-d="1"><b>Tomorrow</b></button>
+    <input class="pick" type="date" id="newdate" aria-label="Pick a date">
+  </div>
+</div></header>
+<div id="scrim" hidden></div>
+<main class="in">
+  <section id="setup" hidden>
+    <h2 id="s-h">Unlock your list</h2>
+    <p id="s-p">Your items are kept in a private GitHub repository. Paste your key once and this device will remember it.</p>
+    <form id="s-f" autocomplete="off">
+      <label>GitHub key<input id="s-key" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="github_pat_…" required></label>
+      <p id="s-e" class="err" role="alert" hidden></p>
+      <div class="row"><button class="go" id="s-go">Unlock</button><button type="button" class="txt" id="s-x" hidden>Cancel</button></div>
+    </form>
+    <p>No key yet? <a href="https://github.com/settings/personal-access-tokens/new?name=To-do%20app&amp;description=Lets%20the%20to-do%20app%20read%20and%20save%20the%20list&amp;expires_in=366&amp;contents=write" target="_blank" rel="noopener noreferrer">Make one on GitHub</a>. Choose <b>Only select repositories</b> and pick <b id="s-repo"></b>.</p>
+    <button type="button" class="txt del" id="s-rm" hidden>Remove the key and list from this device</button>
+  </section>
+  <div id="lists" hidden>
+    <div id="list"></div>
+    <details id="dn" hidden><summary id="dnt"></summary><ul id="dnl"></ul><button type="button" class="txt" id="clr">Clear finished items</button></details>
+    <p id="stat" role="status"></p>
+    <button type="button" class="txt" id="keyb">Key settings</button>
+  </div>
+</main>
+<div id="toast" role="status" hidden><span></span><button type="button" class="txt" id="undo">Undo</button></div>
+<dialog id="ed" aria-labelledby="edh"><form id="edf" autocomplete="off">
+  <h2 id="edh">Edit item</h2>
+  <label>What<textarea id="e-text" rows="2" maxlength="300" required></textarea></label>
+  <label id="e-stl">Status<select id="e-status"><option value="active">Active</option><option value="claimed">Claimed, not activated</option></select></label>
+  <label><span id="e-duel">Date</span><input type="date" id="e-due"></label>
+  <label class="tick" id="e-apl"><input type="checkbox" id="e-approx">This date is an estimate</label>
+  <div class="chips" id="e-when"><button type="button" data-d="0"><b>Today</b></button><button type="button" data-d="1"><b>Tomorrow</b></button><button type="button" data-d="7"><b>In a week</b></button><button type="button" data-d=""><b>No date</b></button></div>
+  <label>Notes<textarea id="e-note" rows="4" maxlength="4000"></textarea></label>
+  <label>List<select id="e-list"></select></label>
+  <div class="row"><button class="go">Save</button><button type="button" class="txt" id="e-x">Cancel</button><button type="button" class="txt del" id="e-del">Delete</button></div>
+</form></dialog>
+<noscript>This app needs JavaScript.</noscript>
+<script src="app.js"></script>
+</body>
+</html>
