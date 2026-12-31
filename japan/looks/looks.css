@@ -61,7 +61,7 @@ h1,h2,h3,h4,p,figure,ul{margin:0}ul{padding:0;list-style:none}
 .tabs{position:absolute;z-index:20;inset:auto 0 0;height:var(--nav);display:flex;justify-content:center;padding:0 8px env(safe-area-inset-bottom);background:#fff;box-shadow:0 -1px 0 rgba(8,30,44,.12)}
 .tabs button{flex:1 1 0;max-width:180px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:12.5px;font-weight:700;line-height:1.2;color:#60717b}
 .tabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
-.tabs [aria-pressed=true]{color:#10212c}.tabs [aria-pressed=true] svg{fill:#ffd84a}
+.tabs [aria-pressed=true]{color:#10212c}.tabs svg{box-sizing:content-box;margin:-3px 0;padding:3px 16px;border-radius:16px}.tabs [aria-pressed=true] svg{background:#e2e6e9}
 
 /* Itinerary: the same trip, day by day */
 .list{position:absolute;inset:0 0 var(--nav);z-index:10;overflow-y:auto;overscroll-behavior:contain;background:#fff;visibility:hidden;translate:0 100%;transition:translate .42s cubic-bezier(.3,.8,.2,1),visibility 0s .42s}
@@ -113,8 +113,8 @@ img.none,img[data-pic=""]{opacity:0}
 .meter{height:8px;margin-top:12px;border-radius:4px;background:#dbe6ea;overflow:hidden}.meter i{display:block;height:100%;background:#1d6b4a}
 .add{display:flex;gap:8px;max-width:900px;margin:auto;padding:0 18px}.add input{flex:1;height:48px;padding:0 14px;border:2px solid #b9c5cb;border-radius:12px;font:inherit;color:inherit;background:#fff}.add button{height:48px;padding:0 20px;border-radius:12px;font-weight:700;background:#10212c;color:#fff}.saved{max-width:900px;margin:auto;padding:12px 18px 24px;font-size:14px;color:var(--muted)}
 .acts .quiet{background:#e6f0f3;color:#10212c}
-/* The countdown is a slim yellow ticket, so it doesn't read as a third line of the title */
-.look-map header .count{display:inline-flex;align-items:center;margin-top:10px;border-radius:5px;background:#ffe78f;color:#10212c;font-size:13px;line-height:1;text-shadow:none;box-shadow:0 1px 6px rgba(6,32,48,.3)}
+/* The countdown is a slim grey ticket, so it doesn't read as a third line of the title */
+.look-map header .count{display:inline-flex;align-items:center;margin-top:10px;border-radius:5px;background:#e2e6e9;color:#10212c;font-size:13px;line-height:1;text-shadow:none;box-shadow:0 1px 6px rgba(6,32,48,.3)}
 .look-map header .count b{padding:5px 8px;border-right:1.5px dashed rgba(16,33,44,.45);font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
 .look-map header .count span{display:inline-block;padding:6px 9px}
 .look-map header .count span::first-letter{text-transform:uppercase}
