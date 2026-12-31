@@ -1,7 +1,9 @@
 "use strict";
 // One trip, two ways to see it. The map is the main screen: swipe the photo cards to travel the route, tap a
-// place to fly in. Itinerary shows the same stops day by day, photos first. Switching keeps your place.
+// place to fly in. Plan shows the same stops day by day, photos first. Switching keeps your place.
+// Only for places with a real old photograph
 function wipe(s) {
+  if (!s.then) return "";
   return `<h3>Then and now</h3><div class="wipe" style="--x:50%;--c:${esc(s.color)};--at:${esc(s.then.at || "50%")}">${pic(s.id + "-now", s.name + " now", "now")}${pic(s.id + "-then", s.then.cap, "then")}
     <span class="yr old">${esc(s.then.year)}</span><span class="yr new">${esc(s.now)}</span><i class="bar"></i>
     <input type="range" min="0" max="100" value="50" step="0.5" aria-label="Slide between ${esc(s.then.year)} and now"></div>
@@ -16,7 +18,7 @@ function dayList(S) {
 // The bar at the bottom. A new section is one more line here and its own part of the page.
 const TABS = [
   ["map", "Map", '<path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5zM9 3.5V18M15 6v14.5"/>'],
-  ["list", "Itinerary", '<rect x="3" y="3.5" width="18" height="10" rx="2"/><path d="M3.5 17.5h17M3.5 21h10"/>']
+  ["list", "Plan", '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/>']
 ];
 function startTrip(app) {
   const S = DATA.stops, W = when(), WHOLE = { box: [135.25, 34.35, 140.15, 37.1] };
@@ -65,7 +67,7 @@ function startTrip(app) {
         ${hotel(s)}
         ${wipe(s)}
         <h3>What happened here</h3><div class="facts">${facts(s)}</div>
-        <h3>The plan</h3>${s.days.map(plan).join("")}${credits()}`}`;
+        <h3>The plan</h3>${s.days.map(d => plan(d)).join("")}${credits()}`}`;
   }
   function enter(i, j = -1) {
     const fresh = !inside || i !== cur; inside = true; spot = j; cur = i; const s = S[i]; app.classList.add("inside");
@@ -74,7 +76,7 @@ function startTrip(app) {
     if (fresh) { const all = [s.at, ...s.spots.map(p => p.at)], xs = all.map(p => p[0]), ys = all.map(p => p[1]); map.fly({ box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], pad: pad() }); }
     else if (j >= 0) map.fly({ at: s.spots[j].at, z: s.z * .55, pad: pad() }, 700);
   }
-  // The turn between map and itinerary. Each side opens on the stop you were looking at on the other.
+  // The turn between map and plan. Each side opens on the stop you were looking at on the other.
   const legNow = () => { const mid = roll.scrollTop + roll.clientHeight * .4; return $$(".leg", roll).reduce((b, l, i) => l.offsetTop <= mid ? i : b, 0); };
   function view(name, keep) {
     const ph = name === "list"; if (ph === app.classList.contains("as-list")) { if (ph) roll.scrollTo({ top: 0, behavior: calm.matches ? "instant" : "smooth" }); else if (inside) leave(); return; }
@@ -92,7 +94,7 @@ function startTrip(app) {
   app.onclick = e => {
     const t = e.target, c = t.closest(".card"), p = t.closest(".pin"), v = t.closest("[data-view]"), h = t.closest("[data-stop]");
     if (v) { from = false; back.textContent = "Whole trip"; return view(v.dataset.view); }
-    if (h) { view("map", true); enter(+h.dataset.stop, h.dataset.j ? +h.dataset.j : -1); from = true; back.textContent = "Back to itinerary"; return; }
+    if (h) { view("map", true); enter(+h.dataset.stop, h.dataset.j ? +h.dataset.j : -1); from = true; back.textContent = "Back to plan"; return; }
     if (c) return enter(+c.dataset.i);
     if (p?.dataset.i) return enter(+p.dataset.i);
     if (p?.dataset.j) return enter(cur, +p.dataset.j);
