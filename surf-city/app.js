@@ -10,6 +10,7 @@ let state = {};
 const openWeeks = new Set();
 let firstRender = true;
 let selWeek = null;
+let showOriginal = false; // the chart compares with the current plan unless switched to the original one
 
 function parseDate(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
@@ -162,8 +163,12 @@ function render() {
   renderToday(today);
 
   // Chart
-  const maxPlan = Math.max(...WEEKS.map(x => x.race ? 0 : x.plan));
-  const max = Math.max(40, Math.ceil(maxPlan / 10) * 10);
+  const doneIn = wk => wk.sessions.reduce((a, s) => a + milesFor(s), 0);
+  const target = wk => showOriginal && typeof wk.original === "number" ? wk.original : wk.plan;
+  // The scale covers both plans and the miles run, so it stays put when the plan is switched
+  const max = Math.max(40, Math.ceil(Math.max(...WEEKS.map(x => Math.max(x.plan, x.original || 0, doneIn(x)))) / 10) * 10);
+  document.getElementById("plan-switch").hidden = !WEEKS.some(x => typeof x.original === "number");
+  document.querySelectorAll("[data-plan]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.plan === "original") === showOriginal));
   const bars = document.getElementById("bars");
   const xl = document.getElementById("xlabels");
   bars.style.gridTemplateColumns = xl.style.gridTemplateColumns = "repeat(" + WEEKS.length + ", 1fr)";
@@ -172,19 +177,21 @@ function render() {
   let xh = "";
   let prevMonth = -1;
   WEEKS.forEach((wk, i) => {
-    const done = wk.sessions.reduce((a, s) => a + milesFor(s), 0);
-    const ph = Math.min(100, wk.plan / max * 100);
-    const fh = wk.plan ? Math.min(100, done / wk.plan * 100) : 0;
-    bh += '<button class="bar' + (i === cw ? " now" : "") + (wk.race ? " race" : "") + (i === selWeek ? " sel" : "") + '" data-jump="' + i + '" aria-label="Week ' + i + ", " + fmt(wk.start) + ": " + miStr(done) + " of " + miStr(wk.plan) + ' miles. Open week.">' +
-      '<div class="plan" style="height:' + ph + '%"><div class="fill" style="height:' + fh + '%"></div></div></button>';
+    const done = doneIn(wk), goal = target(wk);
+    // The bar is as tall as the larger of planned and done. Past the plan, a line marks where the plan was.
+    const top = Math.max(goal, done);
+    const ph = top / max * 100;
+    const fh = top ? done / top * 100 : 0;
+    const mark = done - goal >= 1 ? '<div class="goal-mark" style="bottom:' + goal / top * 100 + '%"></div>' : "";
+    bh += '<button class="bar' + (i === cw ? " now" : "") + (wk.race ? " race" : "") + (i === selWeek ? " sel" : "") + '" data-jump="' + i + '" aria-label="Week ' + i + ", " + fmt(wk.start) + ": " + miStr(done) + " of " + miStr(goal) + ' miles. Open week.">' +
+      '<div class="plan" style="height:' + ph + '%"><div class="fill" style="height:' + fh + '%"></div>' + mark + '</div></button>';
     const m = wk.start.getMonth();
     xh += '<div class="' + (i === cw ? "now" : "") + '" data-jump="' + i + '"><span class="mo">' + (m !== prevMonth ? MON[m] : "") + "</span>" + wk.start.getDate() + "</div>";
     prevMonth = m;
   });
   const cap = WEEKS[selWeek === null ? cw : selWeek];
-  const capDone = cap.sessions.reduce((a, s) => a + milesFor(s), 0);
   document.getElementById("chart-cap").innerHTML = "<b>Week " + WEEKS.indexOf(cap) + "</b>" + fmt(cap.start) + " – " + fmt(addDays(cap.start, 6)) +
-    ' · <span class="muted">' + miStr(capDone) + " of " + miStr(cap.plan) + " mi</span>";
+    ' · <span class="muted">' + miStr(doneIn(cap)) + " of " + miStr(target(cap)) + " mi" + (showOriginal ? " originally" : "") + "</span>";
   bars.innerHTML = bh; xl.innerHTML = xh;
 
   // Weeks
@@ -354,6 +361,8 @@ document.addEventListener("click", e => {
   if (ed) { const k = ed.dataset.edit; editing.has(k) ? editing.delete(k) : editing.add(k); render(); return; }
   const jmp = e.target.closest("[data-jump]");
   if (jmp) { jumpToWeek(+jmp.dataset.jump); return; }
+  const pl = e.target.closest("[data-plan]");
+  if (pl) { showOriginal = pl.dataset.plan === "original"; render(); return; }
   if (e.target.id === "export") exportBackup();
 });
 document.addEventListener("change", e => {
