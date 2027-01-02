@@ -73,12 +73,19 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; margin: 0; letter-sp
 
 /* Chart */
 .chart h2 { font-size: 20px; margin-bottom: 2px; }
+.chart-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.plan-switch { display: flex; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.plan-switch[hidden] { display: none; }
+.plan-switch button { font: 600 12px var(--body); color: var(--muted); background: transparent; border: 0; border-radius: 999px; padding: 7px 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.plan-switch button[aria-pressed="true"] { background: var(--sea-soft); color: var(--sea); }
+.plan-switch button:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; align-items: end; height: 130px; position: relative; }
 .bar { position: relative; height: 100%; display: flex; align-items: flex-end; }
 .bar .plan { width: 100%; border-radius: 4px 4px 0 0; background: var(--sea-soft); position: relative; overflow: hidden; }
 .bar .fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--sea); }
+.goal-mark { position: absolute; left: 0; right: 0; height: 2px; margin-bottom: -1px; background: var(--surface); }
 .bar.now .plan { box-shadow: 0 0 0 2px var(--accent); }
 .bar.race .plan { background: var(--accent-soft); }
 .bar.race .fill { background: var(--accent); }
